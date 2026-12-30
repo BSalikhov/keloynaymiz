@@ -60,11 +60,43 @@ test('names are tidied, and two people with one name can be told apart', () => {
   expect(room.names()).toEqual(['Bek', 'Anna', 'Anna 2', 'A very long ', '?']);
 });
 
-test('five at most; a sixth is told it is full', () => {
+test('six at most; a seventh is told it is full', () => {
   const room = newRoom();
-  for (const id of 'abcd') join(room, id, id);
-  expect(join(room, 'e', 'late').guest.stage).toBe('full');
-  expect(room.names()).toHaveLength(5);
+  for (const id of 'abcde') join(room, id, id);
+  expect(join(room, 'f', 'late').guest.stage).toBe('full');
+  expect(room.names()).toHaveLength(6);
+});
+
+test('the host picks how many play; computers fill the empty seats and friends take their place', () => {
+  const room = newRoom();
+  room.setSize(4);
+  expect(room.names()).toEqual(['Bek', null, null, null]);
+  const anna = join(room, 'a', 'Anna').guest;
+  join(room, 'b', 'Ali');
+  expect(room.names()).toEqual(['Bek', 'Anna', 'Ali', null]);
+  expect(room.people()).toBe(3);
+  room.setSize(2); // never sends a person away
+  expect(room.names()).toEqual(['Bek', 'Anna', 'Ali']);
+  join(room, 'c', 'Vali');
+  expect(room.names()).toEqual(['Bek', 'Anna', 'Ali', 'Vali']);
+  room.setSize(9);
+  expect(anna.names).toEqual(['Bek', 'Anna', 'Ali', 'Vali', null, null]);
+});
+
+test('passing is on unless the host switches it off, and stays so in the next game', () => {
+  const passing = (room: ReturnType<typeof newRoom>) => room.source.current().view.passing;
+  const usual = newRoom();
+  usual.setSize(2);
+  usual.start('easy');
+  expect(passing(usual)).toBe(true);
+  const room = newRoom();
+  room.setSize(2);
+  room.start('easy', 'off');
+  expect(passing(room)).toBe(false);
+  const again = HostRoom.resume(durakParty, { state: room.engine!.state, level: 'easy', players: [{ ...me, kind: 'host' }, { id: '', name: '', kind: 'computer' }] }, me);
+  again.again();
+  expect(passing(again)).toBe(false);
+  [usual, room, again].forEach((r) => r.end());
 });
 
 test('each phone gets its own cards and nobody else’s', () => {
@@ -90,7 +122,7 @@ test('each phone gets its own cards and nobody else’s', () => {
 test('a whole game is played to the end across the lines, with a computer in the third seat', () => {
   const room = newRoom();
   const anna = join(room, 'a', 'Anna').guest;
-  room.addComputer();
+  room.setSize(3);
   room.start('medium');
   const seen: Update[] = [];
   anna.source.listen((u) => seen.push(u));

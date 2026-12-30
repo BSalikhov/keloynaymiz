@@ -29,9 +29,9 @@ function localGame({ state, mode }: Save) {
     state: { board: state, white: alone && mode.human === 'b' ? 1 : 0 },
     level: alone ? mode.level : 'easy',
     isComputer: (seat) => alone && seat !== ME,
-    onMove: (before, move, after) => {
+    onMove: (before, move, after, by) => {
       store(after.board, mode);
-      shows.forEach((show) => show(checkersParty.updateFor(ME, before, move, after)));
+      shows.forEach((show) => show(checkersParty.updateFor(ME, before, move, after, by)));
     },
   });
   const source: Source<Update, Move> = {

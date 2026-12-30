@@ -1,4 +1,4 @@
-// Durak with throwing in and passing on, 36 cards, 2-5 seats. A card is suit * 9 + rank; rank 0 is a six, 8 an ace.
+// Durak with throwing in and passing on, 36 cards, 2-6 seats. A card is suit * 9 + rank; rank 0 is a six, 8 an ace.
 import type { Rng } from '@/shared/rng';
 
 export type Card = number;
@@ -15,10 +15,15 @@ type Shared = {
   table: Pair[];
   attacker: number;
   defender: number;
-  /** Who must act now. */
+  /** Whom the game waits for. The attackers may act on others' turns too: see `legalActions`. */
   turn: number;
+  /** The one who started the round has said "done", so the other attacker may throw in as well. */
+  open?: boolean; // missing in games saved before this rule
+  /** Whether a defender may pass the attack on. */
+  passing?: boolean; // missing in games saved before it could be switched off, when it always was allowed
   /** The defender has given up; the others may still add cards. */
   taking: boolean;
+  /** Who has nothing more to add for now. */
   passed: boolean[];
   /** Nothing has been beaten and put aside yet, so a round is held to five cards. */
   firstRound: boolean;
@@ -31,7 +36,7 @@ type Shared = {
 
 export type State = Shared & {
   hands: Card[][];
-  /** Drawn from the end; the first card is the trump at the bottom. */
+  /** Drawn from the end; the first card is the trump at the bottom. With six players there is none from the start. */
   deck: Card[];
   /** The round just finished, for showing. */
   last: { table: Pair[]; taken: boolean; defender: number } | null;
@@ -40,7 +45,7 @@ export type State = Shared & {
 /** What one seat may know. */
 export type View = Shared & { me: number; hand: Card[]; counts: number[]; deckCount: number };
 
-export const MOST_PLAYERS = 5;
+export const MOST_PLAYERS = 6;
 const HAND = 6;
 const FIRST_LIMIT = 5;
 
@@ -52,17 +57,20 @@ export const beats = (card: Card, over: Card, trump: number) =>
 
 export const isOut = (s: Pick<State, 'hands' | 'deck'>, seat: number) => s.deck.length === 0 && s.hands[seat].length === 0;
 
-/** The next seat clockwise that is still in, not counting `from`. */
-function nextWithCards(counts: number[], deckCount: number, from: number): number {
+/** The nearest seat that is still in, not counting `from`: clockwise, or the other way with a step of -1. */
+function nextWithCards(counts: number[], deckCount: number, from: number, step: 1 | -1 = 1): number {
   const n = counts.length;
-  for (let i = 1; i < n; i++) if (deckCount > 0 || counts[(from + i) % n] > 0) return (from + i) % n;
+  for (let i = 1; i < n; i++) {
+    const seat = (from + i * step + n) % n;
+    if (deckCount > 0 || counts[seat] > 0) return seat;
+  }
   return from;
 }
 
 const nextIn = (s: Pick<State, 'hands' | 'deck'>, from: number) =>
   nextWithCards(s.hands.map((h) => h.length), s.deck.length, from);
 
-export function newGame(players: number, rng: Rng): State {
+export function newGame(players: number, rng: Rng, passing = true): State {
   const cards = Array.from({ length: 36 }, (_, i) => i);
   for (let i = 35; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -70,24 +78,29 @@ export function newGame(players: number, rng: Rng): State {
   }
   const hands = Array.from({ length: players }, (_, p) => cards.slice(p * HAND, (p + 1) * HAND));
   const deck = cards.slice(players * HAND);
-  const trump = suitOf(deck[0]);
+  // With no deck left, one of the dealt cards is shown to everyone and sets trumps.
+  const shown = deck.length ? null : cards[Math.floor(rng() * cards.length)];
+  const trumpCard = shown ?? deck[0];
+  const trump = suitOf(trumpCard);
   const trumps = hands.flat().filter((c) => suitOf(c) === trump);
   const lowest = Math.min(...trumps);
   const attacker = trumps.length ? hands.findIndex((h) => h.includes(lowest)) : Math.floor(rng() * players);
   return {
     hands,
     deck,
-    trumpCard: deck[0],
+    trumpCard,
     table: [],
     attacker,
     defender: (attacker + 1) % players,
     turn: attacker,
+    open: false,
+    passing,
     taking: false,
     passed: hands.map(() => false),
     firstRound: true,
     limit: FIRST_LIMIT,
     discard: [],
-    known: hands.map(() => []),
+    known: hands.map((h) => (shown !== null && h.includes(shown) ? [shown] : [])),
     last: null,
   };
 }
@@ -97,27 +110,48 @@ export function viewOf(s: State, seat: number): View {
   return { ...shared, me: seat, hand: hands[seat], counts: hands.map((h) => h.length), deckCount: deck.length };
 }
 
+export const cardsOf = (table: Pair[]) => table.flatMap((p) => (p.beat === null ? [p.attack] : [p.attack, p.beat]));
+
+/** Only the defender's two neighbours attack: the one who started the round, if still in, comes first. */
+function attackersOf(s: Pick<Shared, 'attacker' | 'defender'>, counts: number[], deckCount: number): number[] {
+  const sides = ([-1, 1] as const).map((step) => nextWithCards(counts, deckCount, s.defender, step));
+  return [...new Set(sides)].filter((seat) => seat !== s.defender).sort((a, b) => Number(b === s.attacker) - Number(a === s.attacker));
+}
+
+/** Whether the second attacker may throw in too: the starter is done, or has no cards to throw. */
+const isOpen = (s: Shared, counts: number[]) =>
+  s.open || counts[s.attacker] === 0 || (s.turn !== s.attacker && s.turn !== s.defender);
+
+/** The seats that may throw in at this point of the round, if they have a card for it. */
+export function throwersOf(v: Pick<View, keyof Shared | 'counts' | 'deckCount'>): number[] {
+  if (v.table.length === 0) return [v.attacker];
+  return attackersOf(v, v.counts, v.deckCount).filter((seat) => seat === v.attacker || isOpen(v, v.counts));
+}
+
 /** Cards of `hand` that may be thrown in now. */
 function throwable(s: Pick<Shared, 'table' | 'limit'>, hand: Card[]): Card[] {
   if (s.table.length >= s.limit) return [];
   if (s.table.length === 0) return hand;
-  const ranks = new Set(s.table.flatMap((p) => (p.beat === null ? [rankOf(p.attack)] : [rankOf(p.attack), rankOf(p.beat)])));
+  const ranks = new Set(cardsOf(s.table).map(rankOf));
   return hand.filter((c) => ranks.has(rankOf(c)));
 }
 
 /** Cards with which the defender may pass the whole attack on: the same rank, before anything is beaten. */
 function passable(v: View): Card[] {
+  if (v.passing === false) return [];
   const next = nextWithCards(v.counts, v.deckCount, v.me);
   const most = Math.min(v.firstRound ? FIRST_LIMIT : HAND, v.counts[next]);
   if (next === v.me || v.table.some((p) => p.beat !== null) || v.table.length + 1 > most) return [];
   return v.hand.filter((c) => rankOf(c) === rankOf(v.table[0].attack));
 }
 
+/** What this seat may do now. While the defender thinks, attackers may throw in as well. */
 export function legalActions(v: View): Action[] {
-  if (v.turn !== v.me || (v.deckCount === 0 && v.counts.filter((n) => n > 0).length < 2 && v.table.length === 0)) return [];
+  if (v.deckCount === 0 && v.counts.filter((n) => n > 0).length < 2 && v.table.length === 0) return [];
   if (v.me === v.defender) {
-    const trump = suitOf(v.trumpCard);
     const open = v.table.filter((p) => p.beat === null);
+    if (v.taking || !open.length) return [];
+    const trump = suitOf(v.trumpCard);
     const beating = v.hand.filter((c) => open.some((p) => beats(c, p.attack, trump)));
     return [
       ...beating.map((card) => ({ type: 'beat' as const, card })),
@@ -125,24 +159,28 @@ export function legalActions(v: View): Action[] {
       { type: 'take' },
     ];
   }
+  if (v.passed[v.me] || !throwersOf(v).includes(v.me)) return [];
   const list: Action[] = throwable(v, v.hand).map((card) => ({ type: 'attack', card }));
-  return v.table.length ? [...list, { type: 'pass' }] : list;
+  if (v.table.length === 0) return list;
+  // The starter may let the other one in even with nothing to add.
+  const holdsUp = v.me === v.attacker && !v.open && v.table.length < v.limit && attackersOf(v, v.counts, v.deckCount).length > 1;
+  return list.length || holdsUp ? [...list, { type: 'pass' }] : [];
 }
 
-/** Hands the turn to the next one who can throw in, or ends the round. */
-function askRound(s: State): State {
-  const n = s.hands.length;
-  for (let i = 0; i < n; i++) {
-    const seat = (s.attacker + i) % n;
-    if (seat !== s.defender && !s.passed[seat] && throwable(s, s.hands[seat]).length) return { ...s, turn: seat };
-  }
-  return endRound(s);
+/** Finds whom the game waits for now, or ends the round. */
+function settle(s: State): State {
+  if (!s.taking && s.table.some((p) => p.beat === null)) return { ...s, turn: s.defender };
+  const [first, ...rest] = attackersOf(s, s.hands.map((h) => h.length), s.deck.length);
+  const willing = (seat: number | undefined) => seat !== undefined && !s.passed[seat] && throwable(s, s.hands[seat]).length > 0;
+  if (willing(first)) return { ...s, turn: first };
+  const other = rest.find(willing);
+  return other === undefined ? endRound(s) : { ...s, turn: other, open: true };
 }
 
 function endRound(s: State): State {
   const n = s.hands.length;
   const { attacker, defender, taking, table } = s;
-  const shown = table.flatMap((p) => (p.beat === null ? [p.attack] : [p.attack, p.beat]));
+  const shown = cardsOf(table);
   const hands = s.hands.map((h, seat) => (taking && seat === defender ? [...h, ...shown] : h.slice()));
   const known = s.known.map((k, seat) => (taking && seat === defender ? [...k, ...shown] : k));
   const deck = s.deck.slice();
@@ -166,6 +204,7 @@ function endRound(s: State): State {
     attacker: nextAttacker,
     defender: nextDefender,
     turn: nextAttacker,
+    open: false,
     taking: false,
     passed: hands.map(() => false),
     firstRound,
@@ -175,37 +214,42 @@ function endRound(s: State): State {
   };
 }
 
-/** Plays a legal action for the seat whose turn it is. */
-export function act(s: State, action: Action): State {
-  const { turn } = s;
-  if (action.type === 'pass') return askRound({ ...s, passed: s.passed.map((p, seat) => p || seat === turn) });
-  if (action.type === 'take') return askRound({ ...s, taking: true, passed: s.passed.map(() => false) });
+/** Plays a legal action for a seat; by default the one the game waits for. */
+export function act(s: State, action: Action, seat = s.turn): State {
+  if (action.type === 'pass') {
+    return settle({ ...s, open: s.open || seat === s.attacker, passed: s.passed.map((p, i) => p || i === seat) });
+  }
+  const nobody = s.passed.map(() => false);
+  if (action.type === 'take') return settle({ ...s, taking: true, passed: nobody });
 
   const { card } = action;
-  const without = (list: Card[][]) => list.map((h, seat) => (seat === turn ? h.filter((c) => c !== card) : h));
+  const without = (list: Card[][]) => list.map((h, i) => (i === seat ? h.filter((c) => c !== card) : h));
   const next = { ...s, hands: without(s.hands), known: without(s.known) };
   if (action.type === 'attack') {
     next.table = [...s.table, { attack: card, beat: null }];
-    return s.taking ? askRound(next) : { ...next, turn: s.defender };
+    return settle(next);
   }
   if (action.type === 'passOn') {
-    const defender = nextIn(next, turn);
+    const defender = nextIn(next, seat);
     return {
       ...next,
       table: [...s.table, { attack: card, beat: null }],
-      attacker: turn,
+      attacker: seat,
       defender,
       turn: defender,
+      open: false,
+      passed: nobody,
       limit: Math.min(s.firstRound ? FIRST_LIMIT : HAND, next.hands[defender].length),
     };
   }
-  const on = action.type === 'beat' ? action.on : undefined;
+  const { on } = action;
   const target = s.table.findIndex(
     (p) => p.beat === null && beats(card, p.attack, suitOf(s.trumpCard)) && (on === undefined || p.attack === on),
   );
   next.table = s.table.map((p, i) => (i === target ? { ...p, beat: card } : p));
-  if (next.table.some((p) => p.beat === null)) return next;
-  return askRound({ ...next, passed: s.passed.map(() => false) });
+  // A new rank gives those who were done something to think about; more of the same does not.
+  const isNew = !cardsOf(s.table).some((c) => rankOf(c) === rankOf(card));
+  return settle(isNew ? { ...next, passed: nobody } : next);
 }
 
 /** The durak's seat, 'draw', or null while the game goes on. */
@@ -228,11 +272,12 @@ export function isState(x: unknown): x is State {
   if (!isCard(s.trumpCard) || (s.deck.length > 0 && s.deck[0] !== s.trumpCard)) return false;
   if (![s.attacker, s.defender, s.turn].every(isSeat) || s.attacker === s.defender) return false;
   if (typeof s.taking !== 'boolean' || typeof s.firstRound !== 'boolean') return false;
+  if (![undefined, true, false].includes(s.open) || ![undefined, true, false].includes(s.passing)) return false;
   if (!Number.isInteger(s.limit) || s.limit < 1 || s.limit > HAND) return false;
   if (!Array.isArray(s.passed) || s.passed.length !== n || !s.passed.every((p) => typeof p === 'boolean')) return false;
   if (!Array.isArray(s.known) || s.known.length !== n || !s.known.every((k, i) => areCards(k) && k.every((c) => s.hands[i].includes(c)))) return false;
   if (s.last !== null && !(typeof s.last === 'object' && isTable(s.last.table) && isSeat(s.last.defender) && typeof s.last.taken === 'boolean')) return false;
-  const all = [...s.hands.flat(), ...s.deck, ...s.discard, ...s.table.flatMap((p) => (p.beat === null ? [p.attack] : [p.attack, p.beat]))];
+  const all = [...s.hands.flat(), ...s.deck, ...s.discard, ...cardsOf(s.table)];
   if (all.length !== 36 || new Set(all).size !== 36) return false;
   return legalActions(viewOf(s, s.turn)).length > 0 || outcome(s) !== null;
 }

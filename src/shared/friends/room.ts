@@ -95,7 +95,7 @@ export class HostRoom<State, Action, Update> extends Changing {
   }
 
   hasComputer = () => this.players.some((p) => p.kind === 'computer');
-  isFull = () => this.players.length >= this.rules.most;
+  isFull = () => this.people() >= this.rules.most;
 
   /** Takes a new line; the other phone says who it is. */
   welcome(wire: Wire) {
@@ -120,9 +120,15 @@ export class HostRoom<State, Action, Update> extends Changing {
     };
   }
 
-  addComputer() {
-    if (this.engine || this.isFull()) return;
-    this.players.push({ id: '', name: '', kind: 'computer', wire: null, online: true });
+  /** How many of the players are people. */
+  people = () => this.players.filter((p) => p.kind !== 'computer').length;
+
+  /** Makes it this many players, with computers in the empty seats. Nobody is sent away. */
+  setSize(size: number) {
+    if (this.engine) return;
+    const wanted = Math.max(this.people(), Math.min(size, this.rules.most));
+    while (this.players.length > wanted) this.players.splice(this.players.findLastIndex((p) => p.kind === 'computer'), 1);
+    while (this.players.length < wanted) this.players.push({ id: '', name: '', kind: 'computer', wire: null, online: true });
     this.refresh();
   }
 
@@ -179,7 +185,9 @@ export class HostRoom<State, Action, Update> extends Changing {
       return null;
     }
     const player: Player = { id: hello.id, name: this.freeName(hello.name), kind: 'friend', wire, online: true };
-    this.players.push(player);
+    const computer = this.players.findIndex((p) => p.kind === 'computer');
+    if (computer < 0) this.players.push(player);
+    else this.players[computer] = player;
     this.refresh();
     return player;
   }
@@ -210,12 +218,12 @@ export class HostRoom<State, Action, Update> extends Changing {
       state,
       level: this.level,
       isComputer: (seat) => this.players[seat].kind === 'computer',
-      onMove: (before, action, after) => {
+      onMove: (before, action, after, by) => {
         this.keep(after);
         this.players.forEach((p, seat) => {
-          if (seat > 0) this.sendGame(p, rules.updateFor(seat, before, action, after));
+          if (seat > 0) this.sendGame(p, rules.updateFor(seat, before, action, after, by));
         });
-        this.shows.forEach((show) => show(rules.updateFor(0, before, action, after)));
+        this.shows.forEach((show) => show(rules.updateFor(0, before, action, after, by)));
       },
     });
     this.keep(state);

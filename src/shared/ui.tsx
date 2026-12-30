@@ -114,6 +114,7 @@ export function Choice<T extends string>(props: {
   onChange(value: T): void;
 }) {
   const { colors } = useTheme();
+  const inPairs = props.options.length > 3 && props.options.some((o) => o.label.length > 2);
   return (
     <View style={styles.group}>
       <Body muted>{props.label}</Body>
@@ -127,7 +128,7 @@ export function Choice<T extends string>(props: {
               role="radio"
               aria-checked={on}
               onPress={() => props.onChange(o.value)}
-              style={[styles.choice, props.options.length > 3 && styles.choiceInPairs, on && { backgroundColor: colors.accent }]}>
+              style={[styles.choice, inPairs && styles.choiceInPairs, on && { backgroundColor: colors.accent }]}>
               <Text style={[styles.choiceText, { color: on ? colors.onAccent : colors.text }]}>{o.label}</Text>
             </Pressable>
           );

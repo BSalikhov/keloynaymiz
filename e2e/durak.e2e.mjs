@@ -60,7 +60,7 @@ const clickAll = (page, ids) => page.evaluate((list) => list.forEach((id) => doc
 export default {
   'setup deals six cards each and shows the trump': async ({ open }) => {
     const page = await open('/game/durak');
-    await page.getByTestId('opponents-2').click();
+    await page.getByTestId('players-3').click();
     await page.getByTestId('level-hard').click();
     await page.getByTestId('start').click();
     await page.getByTestId('trump').waitFor();
@@ -301,13 +301,74 @@ export default {
     assert.ok((await small.getByTestId('card-h6').boundingBox()).width >= 64);
   },
 
-  'fast taps play one card only': async ({ open }) => {
+  'fast taps play each card once, and only cards that fit': async ({ open }) => {
     const page = await open('/game/durak', {}, saved(['h6 d6 c6 cA', 'h9 dK dQ dJ'], { deck: 's6 c7 c8 d7 d8' }));
     await page.getByTestId('card-h6').waitFor();
-    await clickAll(page, ['card-h6', 'card-h6', 'card-d6', 'card-c6', 'card-cA']);
-    const { state } = (await until(() => store(page, 'save:durak'), (s) => s.data.state.hands[0].length < 4)).data;
-    assert.equal(state.hands[0].length, 3);
-    assert.equal(state.table.length, 1);
+    await clickAll(page, ['card-h6', 'card-h6', 'card-d6', 'card-cA', 'card-d6']);
+    await until(async () => (await store(page, 'save:durak'))?.data.state.table.length, 2);
+    const { state } = (await store(page, 'save:durak')).data;
+    assert.deepEqual(state.hands[0], cards('c6 cA'));
+    assert.deepEqual(state.table.map((p) => p.attack), cards('h6 d6'));
+  },
+
+  'an attacker throws in more while the computer still thinks': async ({ open }) => {
+    const page = await open('/game/durak', {}, saved(['h6 d6 c6 cA', 'h9 dK dQ dJ'], { deck: 's6 c7 c8 d7 d8' }));
+    await tap(page, 'h6');
+    await until(() => page.getByTestId('status').innerText(), 'You can throw in more now');
+    assert.ok(await page.getByTestId('card-d6').isEnabled());
+    assert.ok(await page.getByTestId('card-cA').isDisabled());
+    assert.ok(await page.getByTestId('done').isEnabled());
+    await tap(page, 'd6');
+    await until(() => table(page), (t) => t.join() === 'h6,d6');
+  },
+
+  'a card thrown in while I choose how to defend does not take my choice away': async ({ open }) => {
+    const page = await open('/game/durak', {}, saved(['s8 h7 dA d10', 'c8 cK cQ d8', 'c6 c7 c9 d9'], { deck: 's6 sQ', table: [['h8']], attacker: 1, defender: 0, limit: 4 }));
+    await tap(page, 's8');
+    await page.getByTestId('pass-on').waitFor();
+    await until(() => table(page), (t) => t.length > 1);
+    assert.equal(await page.getByTestId('pass-on').count(), 1);
+    await page.getByTestId('beat-it').click();
+    await until(() => table(page), (t) => t.includes('s8'));
+  },
+
+  'with passing switched off there is no pass spot': async ({ open }) => {
+    const more = { deck: 's6 sQ', table: [['h8']], attacker: 2, defender: 0, limit: 3, passing: false };
+    const page = await open('/game/durak', {}, saved(['d8 h7 dA', 'cA cK cQ', 'c6 c7 c9'], more));
+    await page.getByTestId('take').waitFor();
+    assert.equal(await page.getByTestId('pass-zone').count(), 0);
+    await tap(page, 'd8');
+    await until(() => page.getByTestId('status').innerText(), 'That card does not work here');
+  },
+
+  'six players, no passing: chosen in the setup, kept for the next game, and it all fits': async ({ open }) => {
+    for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
+      const page = await open('/game/durak', { viewport, locale: 'ru-RU' });
+      await page.getByTestId('players-6').click();
+      await page.getByTestId('passing-off').click();
+      await page.getByTestId('start').click();
+      await until(() => page.locator('[data-testid^=seat-]').count(), 5);
+      const { state } = (await store(page, 'save:durak')).data;
+      assert.equal(state.passing, false);
+      assert.equal(state.hands.length, 6);
+      await page.getByTestId('trump-card').waitFor();
+      assert.ok(await page.getByTestId('trump-holder').innerText());
+      const ids = ['seat-1', 'seat-5', 'trump-holder', 'status', 'new-game', ...(await hand(page)).map((c) => `card-${c}`)];
+      for (const id of ids) {
+        const box = await page.getByTestId(id).boundingBox();
+        if (!box) continue; // played meanwhile
+        assert.ok(box.x >= -1 && box.y >= 0 && box.x + box.width <= viewport.width + 1 && box.y + box.height <= viewport.height, `${id} ${JSON.stringify(box)}`);
+      }
+      const cut = await page.locator('[data-testid^=seat-]').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length);
+      assert.equal(cut, 0);
+    }
+  },
+
+  'a game saved by the version before opens and goes on': async ({ open }) => {
+    // The last thing it knew: the third player was to throw in. It had neither "open" nor "passing".
+    const page = await open('/game/durak', {}, saved(['cA cK d8', 'dK dQ', 'c6 c7 d7'], { deck: 's6 sQ', table: [['h6', 'h9']], turn: 2, limit: 3 }));
+    await page.getByTestId('hand').waitFor();
+    await until(() => store(page, 'save:durak'), (s) => s.data.state.turn !== 2 || s.data.state.table.length !== 1);
   },
 
   'the computer goes on if the app was closed on its turn, and the game is kept': async ({ open }) => {

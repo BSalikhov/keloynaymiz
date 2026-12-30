@@ -167,12 +167,15 @@ export default {
     assert.ok(await page.getByTestId('create-game').isDisabled());
     await page.getByTestId('my-name').fill('Bek');
     await page.getByTestId('create-game').click();
-    await page.getByTestId('add-computer').click();
-    await page.getByTestId('add-computer').click();
+    await page.getByTestId('players-6').click();
+    assert.equal((await people(page)).length, 6);
+    await page.getByTestId('players-3').click();
     assert.deepEqual(await people(page), ['Bek', 'Computer 1', 'Computer 2']);
     await page.getByTestId('remove-2').click();
+    await page.getByTestId('choice-off').click();
     await page.getByTestId('start').click();
     await until(async () => (await hand(page)).length, (n) => n >= 5);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('keloynaymiz:friends:durak')).data.state.passing), false);
     // Looking elsewhere does not end it.
     await page.getByTestId('go-back').click();
     await page.getByTestId('tile-durak').click();

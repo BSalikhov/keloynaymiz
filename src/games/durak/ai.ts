@@ -5,7 +5,7 @@ import { act, legalActions, outcome, rankOf, suitOf, viewOf, type Action, type C
 
 export type { Level };
 
-const HARD_MS = 400;
+const HARD_MS = 400; // how long "hard" thinks at most
 const EASY_RANDOM = 0.35;
 const MAX_TURNS = 400; // give up on an imagined game that drags on
 
@@ -67,15 +67,15 @@ function playOut(start: State, me: number): number {
 }
 
 /** Tries every legal action in many imagined deals and keeps the one that ends best. */
-function careful(v: View, rng: Rng, now: () => number): Action {
+function careful(v: View, rng: Rng, now: () => number, ms: number): Action {
   const legal = legalActions(v);
   const usual = sensible(v);
   const totals = legal.map(() => 0);
-  const deadline = now() + HARD_MS;
+  const deadline = now() + ms;
   let rounds = 0;
   do {
     const guess = imagine(v, rng);
-    legal.forEach((a, i) => (totals[i] += playOut(act(guess, a), v.me)));
+    legal.forEach((a, i) => (totals[i] += playOut(act(guess, a, v.me), v.me)));
     rounds++;
   } while (now() < deadline);
   // Lean towards the usual play, less so the more deals were tried: a few alone say little.
@@ -84,11 +84,11 @@ function careful(v: View, rng: Rng, now: () => number): Action {
   return legal[legal.reduce((best, _, i) => (score(i) > score(best) ? i : best), 0)];
 }
 
-/** Chooses for the seat whose view this is. It must be that seat's turn. */
-export function chooseAction(v: View, level: Level, rng: Rng, now: () => number = Date.now): Action {
+/** Chooses for the seat whose view this is. It must have something it may do. */
+export function chooseAction(v: View, level: Level, rng: Rng, now: () => number = Date.now, ms = HARD_MS): Action {
   const legal = legalActions(v);
   if (legal.length === 1) return legal[0];
-  if (level === 'hard') return careful(v, rng, now);
+  if (level === 'hard') return careful(v, rng, now, ms);
   if (level === 'easy' && rng() < EASY_RANDOM) return legal[Math.floor(rng() * legal.length)];
   return sensible(v);
 }

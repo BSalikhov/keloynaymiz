@@ -12,11 +12,12 @@ import type { Level } from './ai';
 import { durakParty } from './party';
 import { Play } from './Play';
 import { Round } from './Round';
-import { newGame } from './rules';
+import { MOST_PLAYERS, newGame } from './rules';
 import { GAME_ID, isSave, SAVE_VERSION, type Save } from './save';
 
 const PARTY = { ...durakParty, Board: Round };
 const KEY = saveKey(GAME_ID);
+const SIZES = Array.from({ length: MOST_PLAYERS - 1 }, (_, i) => String(i + 2));
 
 export function Screen() {
   const t = useText();
@@ -28,8 +29,8 @@ export function Screen() {
     void load(KEY, SAVE_VERSION, isSave).then(setGame);
   }, []);
 
-  const start = (opponents: number, level: Level) => {
-    const next = { state: newGame(opponents + 1, Math.random), level };
+  const start = (players: number, level: Level, passing: boolean) => {
+    const next = { state: newGame(players, Math.random, passing), level };
     void save(KEY, SAVE_VERSION, next);
     setGame(next);
     setDeal((n) => n + 1);
@@ -49,7 +50,7 @@ export function Screen() {
           initial={game}
           dealt={deal > 0}
           onNewGame={leave}
-          onAgain={() => start(game.state.hands.length - 1, game.level)}
+          onAgain={() => start(game.state.hands.length, game.level, game.state.passing !== false)}
         />
       ) : (
         <Setup onStart={start} onFriends={canConnect() ? () => setFriends(true) : null} />
@@ -58,23 +59,20 @@ export function Screen() {
   );
 }
 
-function Setup(props: { onStart(opponents: number, level: Level): void; onFriends: (() => void) | null }) {
+function Setup(props: { onStart(players: number, level: Level, passing: boolean): void; onFriends: (() => void) | null }) {
   const { onStart, onFriends } = props;
   const t = useText();
-  const [opponents, setOpponents] = useState<'1' | '2' | '3'>('1');
+  const [players, setPlayers] = useState('2');
+  const [passing, setPassing] = useState<'on' | 'off'>('on');
   const [level, setLevel] = useState<Level>('easy');
   return (
     <>
       <Choice
-        name="opponents"
-        label={t('opponents')}
-        value={opponents}
-        onChange={(v) => setOpponents(v)}
-        options={[
-          { value: '1', label: '1' },
-          { value: '2', label: '2' },
-          { value: '3', label: '3' },
-        ]}
+        name="players"
+        label={t('howMany')}
+        value={players}
+        onChange={(v) => setPlayers(v)}
+        options={SIZES.map((n) => ({ value: n, label: n }))}
       />
       <Choice
         name="level"
@@ -87,7 +85,17 @@ function Setup(props: { onStart(opponents: number, level: Level): void; onFriend
           { value: 'hard', label: t('hard') },
         ]}
       />
-      <Button testID="start" label={t('start')} onPress={() => onStart(Number(opponents), level)} />
+      <Choice
+        name="passing"
+        label={t('passing')}
+        value={passing}
+        onChange={(v) => setPassing(v)}
+        options={[
+          { value: 'on', label: t('on') },
+          { value: 'off', label: t('off') },
+        ]}
+      />
+      <Button testID="start" label={t('start')} onPress={() => onStart(Number(players), level, passing === 'on')} />
       {onFriends && <Button quiet testID="friends" label={t('friendsPlay')} onPress={onFriends} />}
     </>
   );

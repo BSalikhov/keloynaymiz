@@ -8,7 +8,15 @@ export const durakParty: PartyRules<State, Action, Update> = {
   id: GAME_ID,
   most: MOST_PLAYERS,
   computers: true,
-  deal: (players) => newGame(players, Math.random),
+  choice: {
+    label: 'passing',
+    options: [
+      { value: 'on', label: 'on' },
+      { value: 'off', label: 'off' },
+    ],
+  },
+  // A room picked up again no longer knows what was chosen, but its last game does.
+  deal: (players, choice, before) => newGame(players, Math.random, before ? before.passing !== false : choice !== 'off'),
   isState,
   seats: (state) => state.hands.length,
   isOver: (state) => outcome(state) !== null,

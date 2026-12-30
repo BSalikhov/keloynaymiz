@@ -18,7 +18,7 @@ function localGame({ state, level }: Save) {
     state,
     level,
     isComputer: (seat) => seat !== ME,
-    onMove: (before, action, after) => {
+    onMove: (before, action, after, by) => {
       const end = outcome(after);
       if (end === null) {
         void save(KEY, SAVE_VERSION, { state: after, level });
@@ -26,7 +26,7 @@ function localGame({ state, level }: Save) {
         void remove(KEY);
         void recordStats(GAME_ID, { played: 1, won: end !== ME && end !== 'draw' ? 1 : 0 });
       }
-      listeners.forEach((show) => show(updateFor(ME, before, action, after)));
+      listeners.forEach((show) => show(updateFor(ME, before, action, after, by)));
     },
   });
   return {
@@ -52,6 +52,7 @@ export function Play(props: {
   const { initial, dealt, onNewGame, onAgain } = props;
   const t = useText();
   const [{ engine, source }] = useState(() => localGame(initial));
+  const many = initial.state.hands.length > 4; // long names would not fit
 
   useEffect(() => {
     engine.start();
@@ -61,7 +62,7 @@ export function Play(props: {
   return (
     <Round
       source={source}
-      nameOf={(seat) => `${t('computer')} ${seat}`}
+      nameOf={(seat) => (many ? `🤖 ${seat}` : `${t('computer')} ${seat}`)}
       dealt={dealt}
       quit={{ label: t('newGame'), question: t('newGameAsk'), confirm: t('startOver'), run: onNewGame }}
       again={onAgain}

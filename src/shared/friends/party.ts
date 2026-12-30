@@ -37,7 +37,7 @@ export type Runner<State, Action> = {
   start(): void;
   stop(): void;
   setPaused(paused: boolean): void;
-  /** False when it is not that seat's turn or the move is not allowed. */
+  /** False when that seat may not make this move now. */
   play(seat: number, action: Action): boolean;
 };
 
@@ -45,7 +45,7 @@ export type RunnerSetup<State, Action> = {
   state: State;
   level: Level;
   isComputer(seat: number): boolean;
-  onMove(before: State, action: Action, after: State): void;
+  onMove(before: State, action: Action, after: State, by: number): void;
 };
 
 /** How a game is played by several people, each on their own phone. The host is seat 0. */
@@ -63,7 +63,7 @@ export type PartyRules<State, Action, Update> = {
   run(setup: RunnerSetup<State, Action>): Runner<State, Action>;
   /** What a seat may see: a position as it stands, or after a move. */
   still(seat: number, state: State): Update;
-  updateFor(seat: number, before: State, action: Action, after: State): Update;
+  updateFor(seat: number, before: State, action: Action, after: State, by: number): Update;
   /** The same update without the move that led to it. */
   atRest(update: Update): Update;
 };

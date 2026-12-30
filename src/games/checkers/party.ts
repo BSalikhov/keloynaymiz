@@ -47,7 +47,7 @@ export class CheckersRunner implements Runner<Table, Move> {
     const move = legalMoves(before.board).find(same);
     if (!move) return false;
     this.state = { ...before, board: applyMove(before.board, move) };
-    this.setup.onMove(before, move, this.state);
+    this.setup.onMove(before, move, this.state, seat);
     this.next(move.path.length);
     return true;
   }

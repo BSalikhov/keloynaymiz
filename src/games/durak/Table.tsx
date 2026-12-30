@@ -101,8 +101,10 @@ export function Table(props: {
   table: Pair[];
   trumpCard: Card;
   deckCount: number;
-  /** Where the newest card came from; null when a saved game opens. */
-  from: Rect | string | null;
+  /** With six players the trump card is in somebody's hand; this says whose, while it is there. */
+  trumpHolder: string | null;
+  /** Where each card came from; those that were there when a saved game opened are not in it. */
+  from: Map<Card, Rect | string>;
   leaving: Leaving;
   /** Shown when the person can pass the attack on. */
   onPass: (() => void) | null;
@@ -110,7 +112,7 @@ export function Table(props: {
   /** How many cards have been beaten and put aside. */
   beaten: number;
 }) {
-  const { table, trumpCard, deckCount, from, leaving, onPass, over, beaten } = props;
+  const { table, trumpCard, trumpHolder, deckCount, from, leaving, onPass, over, beaten } = props;
   const t = useText();
   const spots = useSpots();
   const nameOf = useCardName();
@@ -134,19 +136,25 @@ export function Table(props: {
         aria-label={`${t('trump')}: ${nameOf(trumpCard)}`}
         style={styles.deck}
       >
-        {deckCount > 0 ? (
+        {deckCount > 0 || trumpHolder !== null ? (
           <View testID="trump-card">
             <CardView card={trumpCard} width={52} trump />
           </View>
         ) : (
           <Suit suit={trump} size={44} color={trump === 0 || trump === 3 ? '#FFFFFF' : '#FF8A9F'} />
         )}
-        <View style={styles.pile}>
-          {deckCount > 1 && <CardBack width={16} />}
-          <Text testID="deck-count" style={{ color: '#FFFFFF', fontFamily: display, fontSize: 15 }}>
-            {deckCount}
+        {trumpHolder !== null ? (
+          <Text testID="trump-holder" numberOfLines={2} style={styles.holder}>
+            {trumpHolder}
           </Text>
-        </View>
+        ) : (
+          <View style={styles.pile}>
+            {deckCount > 1 && <CardBack width={16} />}
+            <Text testID="deck-count" style={{ color: '#FFFFFF', fontFamily: display, fontSize: 15 }}>
+              {deckCount}
+            </Text>
+          </View>
+        )}
       </View>
       <View
         ref={spots.at('table')}
@@ -161,7 +169,7 @@ export function Table(props: {
                 card={p.attack}
                 width={width}
                 trump={suitOf(p.attack) === trump}
-                from={from}
+                from={from.get(p.attack) ?? null}
                 leaving={leaving}
                 tilt={tiltOf(p.attack)}
               />
@@ -171,7 +179,7 @@ export function Table(props: {
                     card={p.beat}
                     width={width}
                     trump={suitOf(p.beat) === trump}
-                    from={from}
+                    from={from.get(p.beat) ?? null}
                     leaving={leaving}
                     tilt={tiltOf(p.beat)}
                   />
@@ -239,6 +247,7 @@ const styles = StyleSheet.create({
     backgroundColor: FELT,
   },
   deck: { width: 54, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  holder: { color: '#FFFFFF', fontSize: 11, lineHeight: 14, textAlign: 'center' },
   pile: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   area: {
     flex: 1,

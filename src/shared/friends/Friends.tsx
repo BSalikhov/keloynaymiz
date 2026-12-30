@@ -135,6 +135,7 @@ function Host({ game, room, onClose }: { game: AnyGame; room: AnyRoom; onClose()
   const [level, setLevel] = useState<Level>(room.level);
   const [choice, setChoice] = useState(room.choice);
   const { Board, choice: options, computers } = game;
+  const sizes = Array.from({ length: game.most - 1 }, (_, i) => i + 2).filter((n) => n >= room.people());
   const nameOf = useNameOf(room.names());
   const end = () => {
     room.end();
@@ -156,14 +157,18 @@ function Host({ game, room, onClose }: { game: AnyGame; room: AnyRoom; onClose()
       <Scroll>
         <People names={room.names()} onRemove={(seat) => room.removePlayer(seat)} />
         {!room.isFull() && (
+          <Button testID="add-friend" quiet={room.people() > 1} label={t('addFriend')} onPress={() => setInviting(true)} />
+        )}
+        {computers && (
           <>
-            <Button
-              testID="add-friend"
-              quiet={room.names().length > 1}
-              label={t('addFriend')}
-              onPress={() => setInviting(true)}
+            <Choice
+              name="players"
+              label={t('howMany')}
+              value={String(room.names().length)}
+              onChange={(v) => room.setSize(Number(v))}
+              options={sizes.map((n) => ({ value: String(n), label: String(n) }))}
             />
-            {computers && <Button quiet testID="add-computer" label={t('addComputer')} onPress={() => room.addComputer()} />}
+            <Body muted>{t('playersHint')}</Body>
           </>
         )}
         {room.hasComputer() && (

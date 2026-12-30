@@ -11,10 +11,10 @@ function fastClock() {
 }
 const levels: Level[] = ['easy', 'medium', 'hard'];
 
-test.each(levels)('%s always plays a legal card, with two to four players', (level) => {
-  for (let g = 0; g < 9; g++) {
+test.each(levels)('%s always plays a legal card, with two to six players', (level) => {
+  for (let g = 0; g < 10; g++) {
     const rng = seeded(g);
-    let s = newGame(2 + (g % 3), rng);
+    let s = newGame(2 + (g % 5), rng);
     while (outcome(s) === null) {
       const view = viewOf(s, s.turn);
       const action = chooseAction(view, level, rng, fastClock());
@@ -36,7 +36,7 @@ test.each(levels)('%s decides from its view alone', (level) => {
 test('an imagined deal fits everything the view shows', () => {
   for (let g = 0; g < 60; g++) {
     const rng = seeded(g);
-    let s = newGame(2 + (g % 3), rng);
+    let s = newGame(2 + (g % 5), rng);
     for (let n = 0; n < 40 && outcome(s) === null; n++) {
       const view = viewOf(s, s.turn);
       const guess = imagine(view, rng);
@@ -64,8 +64,21 @@ test('hard finds the win when only two are left and the deck is empty', () => {
   expect(chooseAction(viewOf(s, 0), 'hard', seeded(1), fastClock())).toEqual({ type: 'attack', card: card('hA') });
 });
 
+test.each(levels)('%s decides about throwing in while somebody else thinks', (level) => {
+  const s = act(deal(['h6 d6 cA cK', 'h9 d9 dK dQ', 'c6 c9 c8'], 's8 c10 sJ sQ sK sA'), { type: 'attack', card: card('h6') });
+  for (let i = 0; i < 5; i++) expect(legalActions(viewOf(s, 0))).toContainEqual(chooseAction(viewOf(s, 0), level, seeded(i), fastClock()));
+  expect(chooseAction(viewOf(s, 0), 'medium', seeded(1))).toEqual({ type: 'attack', card: card('d6') });
+});
+
+test('hard can be told to hurry', () => {
+  const s = newGame(6, seeded(4));
+  const start = Date.now();
+  chooseAction(viewOf(s, s.turn), 'hard', Math.random, Date.now, 60);
+  expect(Date.now() - start).toBeLessThan(250);
+});
+
 test('hard answers within 700 ms', () => {
-  for (const players of [2, 3, 4]) {
+  for (const players of [2, 3, 4, 5, 6]) {
     const s = newGame(players, seeded(players));
     const start = Date.now();
     chooseAction(viewOf(s, s.turn), 'hard', Math.random);

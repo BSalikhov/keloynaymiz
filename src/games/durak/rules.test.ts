@@ -49,6 +49,182 @@ describe('the deal', () => {
   });
 });
 
+describe('six players', () => {
+  test('all 36 cards are dealt, and one of them, shown to everyone, sets trumps', () => {
+    const holders = new Set<number>();
+    for (let seed = 0; seed < 60; seed++) {
+      const s = newGame(6, seeded(seed));
+      expect(s.hands.map((h) => h.length)).toEqual(Array(6).fill(6));
+      expect(s.deck).toEqual([]);
+      expect(allCards(s)).toEqual(DECK);
+      expect(isState(s)).toBe(true);
+      const holder = s.hands.findIndex((h) => h.includes(s.trumpCard));
+      expect(s.known).toEqual(s.hands.map((_, seat) => (seat === holder ? [s.trumpCard] : [])));
+      holders.add(holder);
+    }
+    expect(holders.size).toBe(6); // it is not always the same seat that gets a trump
+  });
+  test('seven is too many', () => {
+    const s = newGame(6, seeded(1));
+    expect(isState({ ...s, hands: [...s.hands, []], passed: [...s.passed, false], known: [...s.known, []] })).toBe(false);
+  });
+});
+
+/** Plays for a given seat, whoever the game is waiting for. */
+const by = (s: State, seat: number, a: Action) => {
+  expect(legalActions(viewOf(s, seat))).toContainEqual(a);
+  return act(s, a, seat);
+};
+const can = (s: State, seat: number) => legalActions(viewOf(s, seat));
+
+describe('throwing in while the defender thinks', () => {
+  const start = () => play(deal(['h6 d6 c6 cA', 'h9 d9 dK dQ', 's7 c7 c8'], 's8 c10'), attack('h6'));
+
+  test('the attacker may add cards of the ranks on the table at once', () => {
+    const s = by(start(), 0, attack('d6'));
+    expect(s.table.map((p) => p.attack)).toEqual(cards('h6 d6'));
+    expect(s.turn).toBe(1);
+    expect(can(s, 0)).toEqual(expect.arrayContaining([attack('c6'), PASS]));
+    expect(can(s, 0)).toHaveLength(2);
+    expect(can(s, 1)).toEqual(expect.arrayContaining([beat('h9'), beat('d9'), TAKE]));
+  });
+
+  test('the round goes on until each card is beaten', () => {
+    const s = by(by(start(), 0, attack('d6')), 0, PASS);
+    const t = play(s, beat('h9'));
+    expect(t.table).toHaveLength(2);
+    expect(t.turn).toBe(1);
+  });
+
+  test('never more cards than the defender can hold', () => {
+    const s = play(deal(['h6 d6 c6', 'h9 dK'], 's8 c10'), attack('h6'));
+    const t = by(s, 0, attack('d6'));
+    expect(can(t, 0)).toEqual([]);
+  });
+
+  test('the defender cannot throw in, and nobody can before the first card', () => {
+    const s = deal(['h6 cA', 'h9 dK', 'd6 c7'], 's8');
+    expect(can(s, 1)).toEqual([]);
+    expect(can(s, 2)).toEqual([]);
+  });
+});
+
+describe('the one who starts goes first', () => {
+  const start = () => play(deal(['h6 c9 cA', 'h9 d9 dK dQ', 'd6 s9 c8'], 's8 c10'), attack('h6'));
+
+  test('the other attacker waits until the starter is done, even once all is beaten', () => {
+    expect(can(start(), 2)).toEqual([]);
+    const s = play(start(), beat('h9'));
+    expect(s.turn).toBe(0);
+    expect(can(s, 2)).toEqual([]);
+    const t = play(s, PASS);
+    expect(t.turn).toBe(2);
+    expect(can(t, 2)).toEqual(expect.arrayContaining([attack('d6'), attack('s9'), PASS]));
+  });
+
+  test('the starter may be done while the defender still thinks', () => {
+    const s = by(start(), 0, PASS);
+    expect(s.turn).toBe(1);
+    expect(can(s, 0)).toEqual([]);
+    expect(can(s, 2)).toEqual(expect.arrayContaining([attack('d6'), PASS]));
+    expect(by(s, 2, attack('d6')).table).toHaveLength(2);
+  });
+
+  test('a starter with nothing that fits can still say done', () => {
+    expect(can(start(), 0)).toEqual([PASS]);
+  });
+
+  test('after that both may throw in, in any order, until the round ends', () => {
+    // The nine is new on the table, so the starter is asked again, but no longer holds up the other.
+    const s = play(by(start(), 0, PASS), beat('h9'));
+    expect(can(s, 0)).toEqual(expect.arrayContaining([attack('c9'), PASS]));
+    expect(can(s, 2)).toEqual(expect.arrayContaining([attack('s9'), PASS]));
+    const t = by(by(s, 2, attack('s9')), 0, attack('c9'));
+    expect(t.table).toHaveLength(3);
+  });
+
+  test('whoever is done is asked again only when a new rank appears', () => {
+    const s = play(deal(['h6 d9 cA', 'h9 c10 dK', 'c9 cJ c8'], 's8 sJ'), attack('h6'), beat('h9'), PASS, attack('c9'));
+    expect(can(play({ ...s, hands: [s.hands[0], cards('c9 dK'), s.hands[2]] }), 0)).toEqual([]);
+    const t = play({ ...s, hands: [cards('d9 h10'), s.hands[1], s.hands[2]] }, beat('c10'));
+    expect(can(t, 0)).toContainEqual(attack('h10'));
+  });
+
+  test('when the defender takes, the starter still goes first', () => {
+    const s = play(deal(['h6 c6 cA', 'h9 d9 dK dQ', 'd6 s9 c8'], 's8 c10'), attack('h6'), TAKE);
+    expect(can(s, 0)).toEqual(expect.arrayContaining([attack('c6'), PASS]));
+    expect(can(s, 2)).toEqual([]);
+    const t = play(s, PASS);
+    expect(can(t, 2)).toEqual(expect.arrayContaining([attack('d6'), PASS]));
+  });
+
+  test('a starter without cards holds nobody up', () => {
+    const s = play(deal(['h6', 'h9 d9 dK dQ', 'd6 s9 c8'], ''), attack('h6'));
+    expect(can(s, 2)).toContainEqual(attack('d6'));
+  });
+
+  test('the next round starts closed again, and so does an attack that was passed on', () => {
+    const s = play(by(start(), 0, PASS), beat('h9'));
+    const t = by(by(s, 0, PASS), 2, PASS);
+    expect(t.table).toEqual([]);
+    const after = play(t, attack('d9'));
+    expect(can(after, 0)).toEqual([]);
+    const passed = by(play(deal(['h6 c6 cA', 'd6 s6 dK', 'h9 c9 cK'], 's8 c10'), attack('h6')), 0, PASS);
+    const u = play(passed, passOn('d6'));
+    expect(u.attacker).toBe(1);
+    expect(can(u, 1)).toContainEqual(attack('s6'));
+    expect(can(u, 0)).toEqual([]);
+  });
+});
+
+describe('only the neighbours of the defender attack', () => {
+  const hands = ['h6 cA cK', 'h9 dK dQ', 'd6 c8 hK', 'c6 c7 hQ', 's6 s7 hA'];
+
+  test.each([4, 5])('with %i players', (n) => {
+    const s = by(play(deal(hands.slice(0, n), 's8 c10'), attack('h6')), 0, PASS);
+    expect(can(s, 2)).toContainEqual(attack('d6'));
+    for (let seat = 3; seat < n; seat++) expect(can(s, seat)).toEqual([]);
+    const t = play(by(s, 2, PASS), beat('h9'), PASS);
+    expect(t.table).toEqual([]); // the far players hold sixes, but are not asked
+  });
+
+  test('after a pass they are the neighbours of the new defender', () => {
+    const s = by(play(deal(['h6 cA cK', 'd6 dK dQ', 'h9 c8 hK', 'c6 c7 hQ', 's6 s7 hA'], 's8 c10'), attack('h6'), passOn('d6')), 1, PASS);
+    expect(can(s, 0)).toEqual([]);
+    expect(can(s, 3)).toContainEqual(attack('c6'));
+    expect(can(s, 4)).toEqual([]);
+  });
+
+  test('players who are out are skipped', () => {
+    const s = by(play(deal(['h6 cA cK', 'h9 dK dQ', '', 'c6 c7 hQ', 's6 s7 hA'], ''), attack('h6')), 0, PASS);
+    expect(can(s, 3)).toContainEqual(attack('c6'));
+    expect(can(s, 4)).toEqual([]);
+    // The starter goes out with the first card: the seat before takes the place.
+    const t = play(deal(['h6', 'h9 dK dQ', 'd6 c8 hK', 'c6 c7 hQ', 's6 s7 hA'], ''), attack('h6'));
+    expect(can(t, 4)).toContainEqual(attack('s6'));
+    expect(can(t, 2)).toContainEqual(attack('d6'));
+    expect(can(t, 3)).toEqual([]);
+  });
+});
+
+test('passing on can be switched off', () => {
+  const hands = ['h6 cA cK', 'd6 h9 dK', 'h7 d7 cQ'];
+  const s = play(deal(hands, 's6 c7', { passing: false }), attack('h6'));
+  expect(can(s, 1).some((a) => a.type === 'passOn')).toBe(false);
+  expect(newGame(3, seeded(1), false).passing).toBe(false);
+  expect(newGame(3, seeded(1)).passing).toBe(true);
+});
+
+test('a game saved before these rules opens, with passing on', () => {
+  const { passing: _p, open: _o, ...old } = play(deal(['h6 cA cK', 'd6 h9 dK', 'h7 d7 c6'], 's6 c7'), attack('h6'));
+  expect(isState(old)).toBe(true);
+  expect(can(old, 1)).toContainEqual(passOn('d6'));
+  // It was the third player's turn to throw in; the starter had nothing.
+  const third = { ...old, table: [{ attack: card('h6'), beat: card('h9') }], hands: [cards('cA cK'), cards('d6 dK'), cards('h7 d7 c6')], turn: 2 };
+  expect(isState(third)).toBe(true);
+  expect(can(third, 2)).toContainEqual(attack('c6'));
+});
+
 describe('the limit of five', () => {
   const start = () => deal(['h6 cA cK cQ cJ c10', 'h9 dK dQ dJ d10 d9', 'c6 c7 c8 c9 h7 h8'], 's6 s7 s8 s9 s10 sJ d6 d7 d8 hK hA', { discard: [], firstRound: true, limit: 5 });
   // The helper discards unnamed cards, so put the rest in the deck instead.
@@ -103,7 +279,7 @@ describe('throwing in', () => {
     expect(s.turn).toBe(2);
   });
 
-  test('someone who passed is asked again after another card is beaten', () => {
+  test('someone who passed is asked again after a card of a new rank is played', () => {
     const s = play(deal(['h6 d6 c8', 'h9 d10 dK', 'c9 c7'], 's6'), attack('h6'), beat('h9'), PASS, attack('c9'));
     expect(s.turn).toBe(1);
     const t = play({ ...s, hands: [s.hands[0], [...s.hands[1], card('c10')], s.hands[2]] }, beat('c10'));
@@ -286,17 +462,21 @@ test('act leaves its input alone', () => {
   expect(s).toEqual(copy);
 });
 
-test('random games keep every card, stay valid and finish', () => {
+test.each([true, false])('random games of anyone who may act keep every card, stay valid and finish; passing %s', (passing) => {
   for (let g = 0; g < 400; g++) {
     const rng = seeded(g);
-    let s = newGame(2 + (g % 4), rng);
+    let s = newGame(2 + (g % 5), rng, passing);
     for (let n = 0; outcome(s) === null; n++) {
       if (n > 5000) throw new Error('game does not end');
-      expect(isState(s)).toBe(true);
+      if (!isState(s) || String(allCards(s)) !== String(DECK)) throw new Error(`broken state in game ${g}`);
       expect(s.table.length).toBeLessThanOrEqual(s.limit);
-      const list = legal(s);
-      expect(list.length).toBeGreaterThan(0);
-      s = act(s, list[Math.floor(rng() * list.length)]);
+      expect(s.table.filter((p) => p.beat === null).length).toBeLessThanOrEqual(s.taking ? 6 : s.hands[s.defender].length);
+      expect(legal(s).length).toBeGreaterThan(0);
+      const all = s.hands.flatMap((_, seat) => can(s, seat).map((a) => ({ seat, a })));
+      expect(new Set(all.map((x) => x.seat)).size).toBeLessThanOrEqual(3);
+      const { seat, a } = all[Math.floor(rng() * all.length)];
+      if (!passing) expect(a.type).not.toBe('passOn');
+      s = act(s, a, seat);
     }
     expect(allCards(s)).toEqual(DECK);
   }
@@ -308,7 +488,7 @@ test('isState rejects damaged saves', () => {
   for (const bad of [
     null, {}, { ...s, hands: [s.hands[0]] }, { ...s, hands: [s.hands[0], s.hands[0]] }, { ...s, deck: s.deck.slice(1) },
     { ...s, turn: 5 }, { ...s, attacker: s.defender }, { ...s, trumpCard: 99 }, { ...s, table: 'x' }, { ...s, limit: 9 },
-    { ...s, passed: [] }, { ...s, known: null }, { ...s, taking: 1 }, { ...s, last: { table: 1 } },
+    { ...s, passed: [] }, { ...s, known: null }, { ...s, taking: 1 }, { ...s, open: 1 }, { ...s, passing: 'no' }, { ...s, last: { table: 1 } },
   ]) {
     expect(isState(bad)).toBe(false);
   }

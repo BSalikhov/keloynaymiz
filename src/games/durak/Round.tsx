@@ -11,7 +11,7 @@ import { CardBack } from './CardView';
 import { EndDialog } from './EndDialog';
 import { ROUND_MS, type Closing, type Update } from './engine';
 import { Hand, type Drag } from './Hand';
-import { beats, legalActions, suitOf, type Action, type Card } from './rules';
+import { beats, cardsOf, legalActions, MOST_PLAYERS, suitOf, throwersOf, type Action, type Card } from './rules';
 import { holds, Spots, SpotsContext, type Rect } from './spots';
 import { LEAVE_MS, Table, type Leaving } from './Table';
 
@@ -29,7 +29,7 @@ export function Round(props: BoardProps<Update, Action>) {
   const [update, setUpdate] = useState(() => source.current());
   const [closing, setClosing] = useState<Closing | null>(null);
   const [spots] = useState(() => new Spots());
-  const [from, setFrom] = useState<Rect | string | null>(null); // where the newest card on the table came from
+  const [from, setFrom] = useState(() => new Map<Card, Rect | string>()); // where each card on the table came from
   const [leaving, setLeaving] = useState<Leaving>(null);
   const [pickedUp, setPickedUp] = useState<Card[]>([]);
   const [over, setOver] = useState<'pass' | 'table' | null>(null); // what a dragged card is held above
@@ -41,7 +41,8 @@ export function Round(props: BoardProps<Update, Action>) {
   const [wrong, setWrong] = useState(0); // counts wrong cards; back to 0 once the message has been read
   const waiting = useRef<Update[]>([]); // moves that came in while a finished round is on show
   const busy = useRef(false);
-  const origin = useRef<Rect | null>(null); // where this player's card was when it was played
+  const origins = useRef(new Map<Card, Rect>()); // where this player's cards were when they were played
+  const shown = useRef(update); // the last update put on the screen
   const me = update.view.me;
 
   const show = (next: Update) => {
@@ -50,18 +51,28 @@ export function Round(props: BoardProps<Update, Action>) {
       return;
     }
     const { by } = next;
+    const before = shown.current;
+    shown.current = next;
     setUpdate(next);
-    if (by !== null) setFrom(by === next.view.me ? (origin.current ?? 'hand') : `seat-${by}`);
-    origin.current = null;
-    setPassing(false);
-    setOver(null);
-    setEither(null);
-    setWrong(0);
+    const old = new Set(cardsOf(before.view.table));
+    const fresh = cardsOf((next.closing?.view ?? next.view).table).filter((c) => !old.has(c));
+    if (by !== null) {
+      setFrom((was) => new Map([...was, ...fresh.map((c) => [c, by === next.view.me ? (origins.current.get(c) ?? 'hand') : `seat-${by}`] as const)]));
+    }
+    fresh.forEach((c) => origins.current.delete(c));
+    // A card thrown in while this player is still choosing how to defend does not disturb that.
+    const choosing = by !== next.view.me && !next.closing && [before, next].every((u) => u.view.defender === u.view.me);
+    if (!choosing) {
+      setPassing(false);
+      setOver(null);
+      setEither(null);
+      setWrong(0);
+    }
     if (next.closing) {
       busy.current = true;
       setClosing(next.closing);
       feedback('capture');
-    } else if (by !== null) feedback('move');
+    } else if (by !== null && (fresh.length || next.view.taking !== before.view.taking)) feedback('move');
   };
   const latest = useRef(show);
   useEffect(() => {
@@ -72,7 +83,8 @@ export function Round(props: BoardProps<Update, Action>) {
   const view = closing?.view ?? update.view;
   const end = closing ? null : update.end;
   const finished = update.end !== null;
-  const myTurn = !closing && !finished && !pause && view.turn === me;
+  const legal = closing || finished || pause ? [] : legalActions(view);
+  const canAct = legal.length > 0;
   const meOut = !closing && view.deckCount === 0 && view.hand.length === 0 && view.table.length === 0;
 
   useEffect(() => {
@@ -84,7 +96,7 @@ export function Round(props: BoardProps<Update, Action>) {
     const timer = setTimeout(() => {
       busy.current = false;
       const mine = closing.taken && closing.defender === me;
-      setPickedUp(mine ? closing.view.table.flatMap((p) => (p.beat === null ? [p.attack] : [p.attack, p.beat])) : []);
+      setPickedUp(mine ? cardsOf(closing.view.table) : []);
       setLeaving(null);
       setClosing(null);
       if (update.end !== null && update.end !== 'draw') feedback(update.end === me ? 'lose' : 'win');
@@ -105,18 +117,24 @@ export function Round(props: BoardProps<Update, Action>) {
 
   const person = (action: Action, place: Rect | null = null) => {
     if (asking || busy.current) return;
-    origin.current = place;
+    if (place && 'card' in action) origins.current.set(action.card, place);
     source.act(action);
   };
 
-  const legal = myTurn ? legalActions(view) : [];
   const defending = view.defender === me;
   // A defender works out alone what fits, so then every card looks the same and can be tapped.
-  const playable = myTurn && !defending ? new Set(legal.flatMap((a) => ('card' in a ? [a.card] : []))) : null;
+  const fits = new Set(legal.flatMap((a) => ('card' in a ? [a.card] : [])));
+  const usesHand = defending ? canAct : fits.size > 0;
+  const playable = usesHand && !defending ? fits : null;
+
+  const passable = legal.flatMap((a) => (a.type === 'passOn' ? [a.card] : []));
+  // Both can fall away when somebody throws in another card.
+  const choosingPass = passing && passable.length > 0;
+  const question = either !== null && passable.includes(either) ? either : null;
 
   const tapCard = (card: Card) => {
-    if (!myTurn || asking) return;
-    const fitting = legal.filter((a) => 'card' in a && a.card === card && (!passing || a.type === 'passOn'));
+    if (!usesHand || asking) return;
+    const fitting = legal.filter((a) => 'card' in a && a.card === card && (!choosingPass || a.type === 'passOn'));
     setEither(fitting.length > 1 ? card : null);
     if (fitting.length === 1) fly(fitting[0], card);
     else if (!fitting.length) setWrong((n) => n + 1);
@@ -141,7 +159,7 @@ export function Round(props: BoardProps<Update, Action>) {
     const { pass } = zones.current;
     zones.current.asked = false;
     setOver(null);
-    if (!myTurn || asking) return;
+    if (!usesHand || asking) return;
     const can = (type: Action['type']) => legal.some((a) => a.type === type && 'card' in a && a.card === card);
     if (holds(pass, x, y, 8)) {
       if (can('passOn')) fly({ type: 'passOn', card }, card, 0);
@@ -158,17 +176,16 @@ export function Round(props: BoardProps<Update, Action>) {
     const open = view.table.filter((p) => p.beat === null).map((p) => p.attack);
     void Promise.all(open.map((c) => spots.find(`table-${c}`))).then((places) => {
       const on = open.find((_, i) => holds(places[i], x, y));
-      const fits = on === undefined ? can('beat') : beats(card, on, suitOf(view.trumpCard));
-      if (fits) fly({ type: 'beat', card, on }, card, 0);
+      const works = on === undefined ? can('beat') : beats(card, on, suitOf(view.trumpCard));
+      if (works) fly({ type: 'beat', card, on }, card, 0);
       else if (can('passOn')) fly({ type: 'passOn', card }, card, 0);
       else setWrong((n) => n + 1);
     });
   };
 
-  const passable = legal.flatMap((a) => (a.type === 'passOn' ? [a.card] : []));
   const tapPass = () => {
-    const card = either ?? (passable.length === 1 ? passable[0] : null);
-    if (card === null) setPassing((on) => !on);
+    const card = question ?? (passable.length === 1 ? passable[0] : null);
+    if (card === null) setPassing(!choosingPass);
     else fly({ type: 'passOn', card }, card);
   };
 
@@ -180,22 +197,26 @@ export function Round(props: BoardProps<Update, Action>) {
       : t('beaten')
     : meOut
       ? t('youOut')
-      : !myTurn
+      : !usesHand
         ? `${nameOf(view.turn)} ${t(view.turn === view.defender ? 'defends' : 'attacks')}…`
         : defending
-          ? t(wrong ? 'wrongCard' : passing ? 'passWhich' : 'yourTurn')
+          ? t(wrong ? 'wrongCard' : choosingPass ? 'passWhich' : 'yourTurn')
           : view.table.length === 0
             ? t('youAttack')
-            : t(view.taking ? 'youAdd' : 'youThrow');
+            : t(view.taking ? 'youAdd' : view.turn === view.defender ? 'youMayThrow' : 'youThrow');
 
   const title = t(end === 'draw' ? 'draw' : end === me ? 'youDurak' : 'youWon');
+  const packed = view.counts.length > 5; // five opponents: smaller still, with room for two lines of name
   const crowded = view.counts.length > 3; // three opponents or more: names go under the counts
   const seatName = (seat: number) => (seat === me ? t('you') : nameOf(seat));
+  const attackers = throwersOf(view);
+  // With six players no deck is left, so the trump card is one that somebody holds.
+  const holder = view.counts.length === MOST_PLAYERS ? view.known.findIndex((cards) => cards.includes(view.trumpCard)) : -1;
 
   return (
     <SpotsContext value={spots}>
       <View style={styles.area}>
-        <View style={styles.row}>
+        <View style={[styles.row, packed && styles.rowPacked]}>
           {view.counts.slice(1).map((_, i) => {
             const seat = (me + 1 + i) % view.counts.length; // clockwise from this player
             const count = view.counts[seat];
@@ -207,7 +228,7 @@ export function Round(props: BoardProps<Update, Action>) {
                   ? 'outNow'
                   : seat === view.defender
                     ? 'defends'
-                    : seat === view.attacker
+                    : attackers.includes(seat)
                       ? 'attacks'
                       : null;
             return (
@@ -227,14 +248,14 @@ export function Round(props: BoardProps<Update, Action>) {
                   },
                 ]}
               >
-                <View style={styles.seatCards}>
-                  <CardBack width={13} />
+                <View style={[styles.seatCards, packed && styles.seatCardsPacked]}>
+                  <CardBack width={packed ? 10 : 13} />
                   <Text testID={`count-${seat}`} style={[styles.count, { color: colors.text, fontFamily: display }]}>
                     {count}
                   </Text>
                   {crowded && role && <Text style={styles.role}>{ROLE_SIGN[role]}</Text>}
                 </View>
-                <Body lines={1} style={styles.name}>
+                <Body lines={packed ? 2 : 1} style={[styles.name, packed && styles.namePacked]}>
                   {nameOf(seat)}
                 </Body>
                 {!crowded && role && <Text style={styles.role}>{ROLE_SIGN[role]}</Text>}
@@ -246,11 +267,12 @@ export function Round(props: BoardProps<Update, Action>) {
         <Table
           table={view.table}
           trumpCard={view.trumpCard}
+          trumpHolder={holder < 0 ? null : seatName(holder)}
           deckCount={view.deckCount}
           from={from}
           leaving={leaving}
           onPass={passable.length ? tapPass : null}
-          over={over ?? (passing ? 'pass' : null)}
+          over={over ?? (choosingPass ? 'pass' : null)}
           beaten={view.discard.length}
         />
 
@@ -262,9 +284,9 @@ export function Round(props: BoardProps<Update, Action>) {
           hand={view.hand}
           trump={suitOf(view.trumpCard)}
           playable={playable}
-          canDrag={myTurn && !asking}
-          active={myTurn}
-          raised={either}
+          canDrag={usesHand && !asking}
+          active={usesHand}
+          raised={question}
           dealFirst={dealt}
           pickedUp={pickedUp}
           onTap={tapCard}
@@ -280,18 +302,18 @@ export function Round(props: BoardProps<Update, Action>) {
               <Button testID="confirm-new" label={quit.confirm} onPress={quit.run} style={styles.half} />
             </View>
           </View>
-        ) : either !== null && myTurn ? (
+        ) : question !== null ? (
           <View style={[styles.row, crowded ? styles.gapSmall : styles.gap]}>
             <Button
               testID="beat-it"
               label={t('beatIt')}
-              onPress={() => fly({ type: 'beat', card: either }, either)}
+              onPress={() => fly({ type: 'beat', card: question }, question)}
               style={styles.half}
             />
             <Button
               testID="pass-on"
               label={t('passOn')}
-              onPress={() => fly({ type: 'passOn', card: either }, either)}
+              onPress={() => fly({ type: 'passOn', card: question }, question)}
               style={styles.half}
             />
           </View>
@@ -334,6 +356,7 @@ export function Round(props: BoardProps<Update, Action>) {
 const styles = StyleSheet.create({
   area: { flex: 1, gap: 6 },
   row: { flexDirection: 'row', gap: 8 },
+  rowPacked: { gap: 4 },
   half: { flex: 1, paddingHorizontal: 8 },
   seat: {
     flex: 1,
@@ -350,8 +373,10 @@ const styles = StyleSheet.create({
   gap: { marginTop: 26 },
   gapSmall: { marginTop: 16 },
   seatCards: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  seatCardsPacked: { gap: 3 },
   count: { fontSize: 14, lineHeight: 20 },
   name: { flexShrink: 1, fontSize: 12, lineHeight: 15, textAlign: 'center' },
+  namePacked: { fontSize: 10, lineHeight: 12 },
   status: { textAlign: 'center', fontSize: 12, lineHeight: 14 },
   ask: { gap: 10 },
   pause: { position: 'absolute', inset: 0, zIndex: 100 },

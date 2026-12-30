@@ -96,10 +96,18 @@ Internet play, accounts, ads, purchases, leaderboards, cloud backup.
 
 ### Durak (throw-in, подкидной)
 
-- 36 cards, 6 each, one person against 1-3 computer players.
-- The bottom card sets trumps. The lowest trump attacks first; if nobody holds
+- 36 cards, 6 each, 2-6 players: one person against computer players. The number
+  of players and whether passing on is allowed are chosen before the game.
+- The bottom card sets trumps. With six players there is no deck: a random dealt
+  card is shown to everyone, with its holder's name, and sets trumps. The lowest trump attacks first; if nobody holds
   a trump, the first attacker is random.
-- Everyone except the defender may throw in cards matching a rank on the table.
+- Only the defender's two neighbours attack, skipping players who are out. They
+  may throw in cards matching a rank on the table, also while the defender thinks.
+- The one who started the round throws in first. The other may join once the
+  starter taps Done, or has nothing that fits when all is beaten. Then both may
+  throw in until the round ends. If the defender takes before that, the starter
+  still goes first. After Done a player is asked again only if a new rank appears
+  or the defender takes.
 - At most 6 attack cards per round, but 5 until something has been beaten and put
   aside, and never more than the defender held when the round began.
 - Beaten cards lie face down at the right of the table. The person's cards step
@@ -112,7 +120,9 @@ Internet play, accounts, ads, purchases, leaderboards, cloud backup.
 - Three computer levels. It uses only its own hand and cards already shown.
 - Passing on (переводной): before beating anything, the defender may add a card
   of the same rank; the next player, if holding enough cards, must then answer
-  them all.
+  them all. The one who passed is then the starter. On unless switched off.
+- A computer defends a little slower while a person could throw in, and computers
+  throw in one card at a time.
 - A person defending gets no hints about which cards fit. The Pass spot appears
   only when they hold a card of the same rank.
 - Cards are tapped or dragged: onto the table to attack, onto an attacking card
@@ -140,8 +150,10 @@ Internet play, accounts, ads, purchases, leaderboards, cloud backup.
 Tried on real phones first: a browser can reach another one
 over Wi-Fi or a phone's hotspot, without internet, once both have scanned a code.
 
-- Durak for 2-5 people, where computers may fill seats, and checkers for 2. In
-  checkers the host picks white, black or random, and sides change each game.
+- Durak for 2-6 people. The host picks how many play and whether passing is
+  allowed; computers take the empty seats and make room for friends.
+- Checkers for 2. The host picks white, black or random, and sides change each
+  game.
 - The host creates a game. For each friend: the friend scans the host's code, the
   host scans the friend's. The host's phone runs the game and sends each phone
   only its own view. Codes can also be passed on as text.

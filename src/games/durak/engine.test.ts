@@ -13,7 +13,7 @@ function engine(state: State, computers: number[]) {
     state,
     level: 'medium',
     isComputer: (seat) => computers.includes(seat),
-    onMove: (before, action) => moves.push({ seat: before.turn, action }),
+    onMove: (_before, action, _after, seat) => moves.push({ seat, action }),
   });
   e.start();
   return { e, moves };
@@ -68,7 +68,7 @@ test('an update shows a seat its own cards only, also at the end of a round', ()
   const beat: Action = { type: 'beat', card: card('h9') };
   const after = act(before, beat);
   for (const seat of [0, 1, 2]) {
-    const u = updateFor(seat, before, beat, after);
+    const u = updateFor(seat, before, beat, after, 1);
     expect(u.view).toEqual(viewOf(after, seat));
     expect(u.by).toBe(1);
     expect(u.closing!.view.table).toEqual([{ attack: card('h6'), beat: card('h9') }]);
@@ -78,4 +78,62 @@ test('an update shows a seat its own cards only, also at the end of a round', ()
     expect(text).not.toContain('"hands"');
     expect(text).not.toContain('"deck"');
   }
+});
+
+describe('throwing in while the defender thinks', () => {
+  const deck = 's6 c7 c8 c10';
+
+  test('both can play at the same moment, in either order, and each card goes once', () => {
+    for (const first of ['attacker', 'defender']) {
+      const { e } = engine(deal(['h6 d6 cA', 'h9 d9 dK'], deck), []);
+      e.play(0, attack('h6'));
+      const add = () => e.play(0, attack('d6'));
+      const beat = () => e.play(1, { type: 'beat', card: card('h9') });
+      expect((first === 'attacker' ? [add, beat] : [beat, add]).map((f) => f())).toEqual([true, true]);
+      expect(add()).toBe(false);
+      expect(beat()).toBe(false);
+      expect(e.state.table).toEqual([{ attack: card('h6'), beat: card('h9') }, { attack: card('d6'), beat: null }]);
+      e.stop();
+    }
+  });
+
+  test('a computer defender leaves a person with a fitting card time to add it', () => {
+    const { e, moves } = engine(deal(['h6 d6 cA', 'h9 d9 dK'], deck), [1]);
+    e.play(0, attack('h6'));
+    jest.advanceTimersByTime(1200);
+    expect(e.play(0, attack('d6'))).toBe(true);
+    jest.advanceTimersByTime(1200);
+    expect(moves.map((m) => m.seat)).toEqual([0, 0, 1]); // nothing more fits, so it goes on at once
+    e.stop();
+  });
+
+  test('it does not wait for someone who is done', () => {
+    const { e, moves } = engine(deal(['h6 d6 cA', 'h9 d9 dK'], deck), [1]);
+    e.play(0, attack('h6'));
+    e.play(0, { type: 'pass' });
+    jest.advanceTimersByTime(1000);
+    expect(moves.map((m) => m.seat)).toEqual([0, 0, 1]);
+    e.stop();
+  });
+
+  test('computers add to a person’s trouble one card at a time, and then wait', () => {
+    const { e, moves } = engine(deal(['h9 hK d10 dK', 'h6 d6 cA', 'c6 cQ dA'], deck, { attacker: 1, defender: 0, turn: 1, limit: 4 }), [1, 2]);
+    const seen: number[] = [];
+    for (let ms = 0; ms < 20000; ms += 100) {
+      jest.advanceTimersByTime(100);
+      if (e.state.table.length > seen.length) seen.push(ms);
+    }
+    expect(moves.map((m) => m.seat)).toEqual([1, 1, 1, 2, 2].slice(0, moves.length));
+    expect(e.state.table).toHaveLength(3);
+    seen.slice(1).forEach((ms, i) => expect(ms - seen[i]).toBeGreaterThanOrEqual(1400));
+    expect(e.state.turn).toBe(0);
+    e.stop();
+  });
+
+  test('an update says who really played', () => {
+    const before = act(deal(['h6 d6 cA', 'h9 d9 dK'], deck), attack('h6'));
+    const u = updateFor(1, before, attack('d6'), act(before, attack('d6'), 0), 0);
+    expect(u.by).toBe(0);
+    expect(u.view.counts).toEqual([1, 3]);
+  });
 });
