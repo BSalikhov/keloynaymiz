@@ -9,8 +9,9 @@ export function EndDialog(props: {
   title: string;
   winners: string[];
   loser: string | null;
-  onAgain(): void;
-  onSetup(): void;
+  /** Null when somebody else decides about another game. */
+  onAgain: (() => void) | null;
+  exit: { label: string; run(): void };
   onClose(): void;
 }) {
   const t = useText();
@@ -39,8 +40,14 @@ export function EndDialog(props: {
               </View>
             </View>
           )}
-          <Button testID="play-again" label={t('newGame')} onPress={props.onAgain} />
-          <Button quiet testID="change-setup" label={t('changeSetup')} onPress={props.onSetup} />
+          {props.onAgain ? (
+            <Button testID="play-again" label={t('newGame')} onPress={props.onAgain} />
+          ) : (
+            <Body muted style={styles.wait}>
+              {t('waitHost')}
+            </Body>
+          )}
+          <Button quiet testID="change-setup" label={props.exit.label} onPress={props.exit.run} />
         </View>
       </View>
     </Modal>
@@ -54,5 +61,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, lineHeight: 34, textAlign: 'center' },
   names: { paddingVertical: 10, paddingHorizontal: 14, gap: 6 },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  wait: { textAlign: 'center' },
   name: { flexShrink: 1, textAlign: 'right', fontWeight: '600' },
 });

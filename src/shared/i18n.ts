@@ -102,6 +102,7 @@ export const en = {
   you: 'You',
   changeSetup: 'Change settings',
   passWhich: 'Choose the card to pass',
+  waitHost: 'The host can start another game',
 };
 
 export type TextKey = keyof typeof en;
@@ -207,6 +208,7 @@ export const ru: Record<TextKey, string> = {
   you: 'Вы',
   changeSetup: 'Изменить настройки',
   passWhich: 'Выберите карту для перевода',
+  waitHost: 'Новую игру начинает хозяин',
 };
 
 export const uz: Record<TextKey, string> = {
@@ -310,6 +312,7 @@ export const uz: Record<TextKey, string> = {
   you: 'Siz',
   changeSetup: 'Sozlamani o‘zgartirish',
   passWhich: 'O‘tkazish uchun kartani tanlang',
+  waitHost: 'Yangi o‘yinni mezbon boshlaydi',
 };
 
 const tables = { en, ru, uz };
