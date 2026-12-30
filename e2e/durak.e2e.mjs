@@ -240,6 +240,19 @@ export default {
     }
   },
 
+  'opponents take little room, and there is space between my cards and the buttons': async ({ open }) => {
+    for (const [hands, most, gap] of [[['h6 cA', 'h9 dK'], 34, 30], [['h6 cA', 'h9 dK', 'd8 c7'], 34, 30], [['h6 cA', 'h9 dK', 'd8 c7', 'c6 c8'], 46, 20]]) {
+      const page = await open('/game/durak', { viewport: { width: 320, height: 568 }, locale: 'ru-RU' }, saved(hands, { deck: 's6 c9 c10' }));
+      const seat = await page.getByTestId('seat-1').boundingBox();
+      assert.ok(seat.height <= most, `seat ${seat.height}`);
+      const mine = await page.getByTestId('hand').boundingBox();
+      const button = await page.getByTestId('new-game').boundingBox();
+      assert.ok(button.y - (mine.y + mine.height) >= gap, `gap ${button.y - mine.y - mine.height}`);
+      const names = await page.locator('[data-testid^=seat-]').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length);
+      assert.equal(names, 0, 'a name is cut off');
+    }
+  },
+
   'my cards are smaller and paler while others play': async ({ open }) => {
     const page = await open('/game/durak', {}, saved(['h6 cA cK', 'h9 dK d7'], { deck: 's6 c7 c8' }));
     const look = () => page.getByTestId('hand').evaluate((el) => [Number(getComputedStyle(el).opacity), el.getBoundingClientRect().width / el.offsetWidth]);

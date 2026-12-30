@@ -32,6 +32,7 @@ const KEY = saveKey(GAME_ID);
 const THINK_MS = 750;
 const FAST_MS = 350; // once the person is out
 const WRONG_MS = 1500;
+const ROLE_SIGN = { attacks: '⚔️', defends: '🛡️', outNow: '✅' };
 const PULL = 36; // pulling a card up this far puts it on the table
 const LIFT_MS = 90; // a tapped card comes up before it flies
 const ROUND_MS = 1300; // how long a finished round stays on the table
@@ -234,6 +235,7 @@ export function Play(props: {
             : t(view.taking ? 'youAdd' : 'youThrow');
 
   const title = t(end === 'draw' ? 'draw' : end === ME ? 'youDurak' : 'youWon');
+  const crowded = view.counts.length > 3; // three opponents: names go under the counts
   const seatName = (seat: number) => (seat === ME ? t('you') : nameOf(seat));
 
   return (
@@ -245,21 +247,24 @@ export function Play(props: {
             const gone = view.deckCount === 0 && count === 0 && view.table.length === 0;
             const role =
               end !== null
-                ? ' '
+                ? null
                 : gone
-                  ? t('outNow')
+                  ? 'outNow'
                   : seat === view.defender
-                    ? t('defends')
+                    ? 'defends'
                     : seat === view.attacker
-                      ? t('attacks')
-                      : ' ';
+                      ? 'attacks'
+                      : null;
             return (
               <View
                 key={seat}
                 ref={spots.at(`seat-${seat}`)}
                 testID={`seat-${seat}`}
+                role="group"
+                aria-label={`${nameOf(seat)}: ${count}${role ? `, ${t(role)}` : ''}`}
                 style={[
                   styles.seat,
+                  crowded && styles.seatTall,
                   {
                     backgroundColor: colors.surface,
                     borderRadius: radius,
@@ -268,15 +273,14 @@ export function Play(props: {
                 ]}
               >
                 <View style={styles.seatCards}>
-                  <CardBack width={18} />
+                  <CardBack width={13} />
                   <Text testID={`count-${seat}`} style={[styles.count, { color: colors.text, fontFamily: display }]}>
                     {count}
                   </Text>
+                  {crowded && role && <Text style={styles.role}>{ROLE_SIGN[role]}</Text>}
                 </View>
                 <Body style={styles.name}>{nameOf(seat)}</Body>
-                <Body muted style={styles.name}>
-                  {role}
-                </Body>
+                {!crowded && role && <Text style={styles.role}>{ROLE_SIGN[role]}</Text>}
               </View>
             );
           })}
@@ -320,7 +324,7 @@ export function Play(props: {
             </View>
           </View>
         ) : either !== null && myTurn ? (
-          <View style={styles.row}>
+          <View style={[styles.row, crowded ? styles.gapSmall : styles.gap]}>
             <Button
               testID="beat-it"
               label={t('beatIt')}
@@ -335,7 +339,7 @@ export function Play(props: {
             />
           </View>
         ) : (
-          <View style={styles.row}>
+          <View style={[styles.row, crowded ? styles.gapSmall : styles.gap]}>
             <Button
               quiet={end === null}
               testID="new-game"
@@ -373,10 +377,23 @@ const styles = StyleSheet.create({
   area: { flex: 1, gap: 6 },
   row: { flexDirection: 'row', gap: 8 },
   half: { flex: 1, paddingHorizontal: 8 },
-  seat: { flex: 1, borderWidth: 2, paddingVertical: 3, paddingHorizontal: 2, alignItems: 'center' },
+  seat: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 4,
+    borderWidth: 2,
+    paddingVertical: 2,
+    paddingHorizontal: 2,
+    alignItems: 'center',
+  },
+  seatTall: { flexDirection: 'column', gap: 0 },
+  role: { fontSize: 11, lineHeight: 16 },
+  gap: { marginTop: 26 },
+  gapSmall: { marginTop: 16 },
   seatCards: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  count: { fontSize: 16, lineHeight: 24 },
-  name: { fontSize: 12, lineHeight: 15, textAlign: 'center' },
+  count: { fontSize: 14, lineHeight: 20 },
+  name: { flexShrink: 0, fontSize: 12, lineHeight: 15, textAlign: 'center' },
   status: { textAlign: 'center', fontSize: 12, lineHeight: 14 },
   ask: { gap: 10 },
 });
