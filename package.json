@@ -38,7 +38,8 @@
     "start": "expo start",
     "web": "expo start --web",
     "test": "jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "e2e": "expo export -p web && node e2e/run.mjs"
   },
   "private": true,
   "jest": {
