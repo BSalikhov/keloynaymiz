@@ -6,6 +6,8 @@ import { createRequire } from 'node:module';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { startServer } from '../server/local.mjs';
+
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = fileURLToPath(new URL('../dist', import.meta.url));
 const TYPES = {
@@ -38,7 +40,10 @@ async function serve() {
 const files = readdirSync(new URL('.', import.meta.url)).filter(
   (f) => f.endsWith('.e2e.mjs') && f.includes(process.argv[2] ?? ''),
 );
+const games = await startServer(8787, { PUSH_MS: 1500 }); // the address that the e2e build knows
 const browser = await chromium.launch();
+let full; // the usual test browser shows no notifications; this one does
+const fullBrowser = () => (full ??= chromium.launch({ channel: 'chromium' }));
 const jobs = [];
 for (const file of files) {
   const { default: tests } = await import(`./${file}`);
@@ -50,8 +55,8 @@ async function run({ file, name, test }) {
   const contexts = [];
   const errors = [];
   /** Opens a page in a fresh profile, with `storage` already saved. */
-  const open = async (path = '/', options = {}, storage = {}) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', ...options });
+  const open = async (path = '/', { notifies, ...options } = {}, storage = {}) => {
+    const context = await (notifies ? await fullBrowser() : browser).newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', ...options });
     context.setDefaultTimeout(8000);
     contexts.push(context);
     const page = await context.newPage();
@@ -83,4 +88,6 @@ const worker = async () => {
 };
 await Promise.all([worker(), worker(), worker(), worker()]);
 await browser.close();
+await (await full)?.close();
+games.stop();
 console.log(process.exitCode ? 'e2e: FAILED' : 'e2e: all passed');

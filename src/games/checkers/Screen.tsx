@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
-import { canConnect } from '@/shared/friends/connection';
-import { Friends, hasParty } from '@/shared/friends/Friends';
+import { canPlayWithFriends, Friends, hasParty } from '@/shared/friends/Friends';
 import type { BoardProps } from '@/shared/friends/party';
+import { useInvited } from '@/shared/friends/useInvited';
 import { HelpButton } from '@/shared/HelpButton';
 import { useText } from '@/shared/i18n';
 import { load, remove, save } from '@/shared/storage';
@@ -30,7 +30,8 @@ const PARTY = { ...checkersParty, Board: FriendsMatch };
 export function Screen() {
   const t = useText();
   const [game, setGame] = useState<Save | null | 'loading'>('loading');
-  const [friends, setFriends] = useState(() => hasParty(GAME_ID));
+  const invited = useInvited() !== null;
+  const [friends, setFriends] = useState(() => hasParty(GAME_ID) || invited);
 
   useEffect(() => {
     void load(KEY, SAVE_VERSION, isSave).then(setGame);
@@ -53,7 +54,7 @@ export function Screen() {
       ) : game === 'loading' ? null : game ? (
         <Play initial={game} onNewGame={leave} />
       ) : (
-        <Setup onStart={start} onFriends={canConnect() ? () => setFriends(true) : null} />
+        <Setup onStart={start} onFriends={canPlayWithFriends() ? () => setFriends(true) : null} />
       )}
     </Page>
   );

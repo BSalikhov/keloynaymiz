@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 
-import { canConnect } from '@/shared/friends/connection';
-import { Friends, hasParty } from '@/shared/friends/Friends';
+import { canPlayWithFriends, Friends, hasParty } from '@/shared/friends/Friends';
 import { usual, type Picked } from '@/shared/friends/party';
 import { Settings } from '@/shared/friends/Settings';
+import { useInvited } from '@/shared/friends/useInvited';
 import { HelpButton } from '@/shared/HelpButton';
 import { useText } from '@/shared/i18n';
 import { load, remove, save } from '@/shared/storage';
@@ -24,7 +24,8 @@ const SIZES = Array.from({ length: MOST_PLAYERS - 1 }, (_, i) => String(i + 2));
 export function Screen() {
   const t = useText();
   const [game, setGame] = useState<Save | null | 'loading'>('loading');
-  const [friends, setFriends] = useState(() => hasParty(GAME_ID));
+  const invited = useInvited() !== null;
+  const [friends, setFriends] = useState(() => hasParty(GAME_ID) || invited);
   const [deal, setDeal] = useState(0); // tells one game from the next; 0 is a saved one
 
   useEffect(() => {
@@ -55,7 +56,7 @@ export function Screen() {
           onAgain={() => start(game.state.hands.length, game.level, {}, game.state)}
         />
       ) : (
-        <Setup onStart={start} onFriends={canConnect() ? () => setFriends(true) : null} />
+        <Setup onStart={start} onFriends={canPlayWithFriends() ? () => setFriends(true) : null} />
       )}
     </Page>
   );

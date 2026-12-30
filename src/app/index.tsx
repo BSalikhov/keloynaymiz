@@ -1,9 +1,10 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { games } from '@/games/registry';
+import { findGame, games } from '@/games/registry';
 import { saveKey, type Game } from '@/games/types';
+import { useInvited } from '@/shared/friends/useInvited';
 import { formatNumber, useText } from '@/shared/i18n';
 import { InstallHint } from '@/shared/InstallHint';
 import { load, loadStats, type Stats } from '@/shared/storage';
@@ -47,7 +48,15 @@ function Tile({ game, progress }: { game: Game; progress?: Progress }) {
   );
 }
 
-export default function Home() {
+/** A link from a friend leads here, with the game and its code. */
+export default function Index() {
+  const { game } = useLocalSearchParams<{ game?: string }>();
+  const room = useInvited();
+  if (room && game && findGame(game)) return <Redirect href={{ pathname: '/game/[id]', params: { id: game, room } }} />;
+  return <Home />;
+}
+
+function Home() {
   const router = useRouter();
   const t = useText();
   const [progress, setProgress] = useState<Record<string, Progress>>({});

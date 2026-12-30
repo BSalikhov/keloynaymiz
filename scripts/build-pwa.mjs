@@ -46,6 +46,7 @@ const { count, size, warnings } = await generateSW({
   clientsClaim: true,
   cleanupOutdatedCaches: true,
   inlineWorkboxRuntime: true,
+  importScripts: ['push.js'], // calls people back to a game over the internet
   sourcemap: false,
   maximumFileSizeToCacheInBytes: 10_000_000,
 });

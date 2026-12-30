@@ -16,7 +16,8 @@ Update it as part of every task. How things are built: `README.md`. What was agr
 
 ## Rules for the code
 
-- Write a failing test first. Before pushing: `npm run typecheck`, `npm test`, `npm run e2e`.
+- Write a failing test first. Before pushing: `npm run typecheck`, `npm test`, `npm run e2e`
+  (first `npm ci` in `server/`). After changing `server/`, also `npm test` there.
 - Look at screenshots, in light and dark, at 390x844 and 320x568. Tests do not see everything.
 - Every visible text exists in English, Russian and Uzbek (Latin alphabet), in `src/shared/i18n.ts`.
 - Game rules (`rules.ts`) contain no screen code. Computer players and friends' phones get only what they may see.

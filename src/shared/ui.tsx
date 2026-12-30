@@ -85,7 +85,7 @@ export function Body(props: { children: ReactNode; muted?: boolean; style?: Styl
   );
 }
 
-export function Field(props: { testID: string; label: string; value: string; onChange?(value: string): void; maxLength?: number; tall?: boolean }) {
+export function Field(props: { testID: string; label: string; value: string; onChange?(value: string): void; maxLength?: number; tall?: boolean; digits?: boolean }) {
   const { colors } = useTheme();
   return (
     <View style={styles.group}>
@@ -98,6 +98,7 @@ export function Field(props: { testID: string; label: string; value: string; onC
         readOnly={!props.onChange}
         maxLength={props.maxLength}
         multiline={props.tall}
+        inputMode={props.digits ? 'numeric' : undefined}
         autoCorrect={false}
         style={[styles.field, props.tall && styles.fieldTall, { color: colors.text, backgroundColor: colors.surface }]}
       />

@@ -88,6 +88,7 @@ export type ToGuest<Update> =
   | { t: 'people'; names: Names; missing: string[] }
   | { t: 'full' }
   | { t: 'other' } // the host is playing a different game
+  | { t: 'elsewhere' } // another window of this phone has taken over
   | { t: 'over' };
 
 export type ToHost<Action> =
