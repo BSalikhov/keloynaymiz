@@ -27,7 +27,7 @@ export const en = {
   startOver: 'Start over',
   keepPlaying: 'Keep playing',
   installTitle: 'Keep Keloynaymiz on your phone',
-  installText: 'Tap Share, then “Add to Home Screen”. You can then play without internet, and your games stay saved.',
+  installText: 'Tap Share, then “Add to Home Screen”. Open it there once with internet. After that it works without internet, and your games stay saved.',
   close: 'Close',
   checkers: 'Checkers',
   checkersHelp:
@@ -85,7 +85,7 @@ export const ru: Record<TextKey, string> = {
   keepPlaying: 'Играть дальше',
   installTitle: 'Сохраните Keloynaymiz на телефоне',
   installText:
-    'Нажмите «Поделиться», затем «На экран „Домой“». Тогда можно играть без интернета, а партии не пропадут.',
+    'Нажмите «Поделиться», затем «На экран „Домой“». Один раз откройте игру оттуда с интернетом. Дальше она работает без интернета, а партии не пропадут.',
   close: 'Закрыть',
   checkers: 'Шашки',
   checkersHelp:

@@ -116,6 +116,19 @@ export default {
     await page.getByTestId('resume-checkers').waitFor();
   },
 
+  'a double tap opens the game only once': async ({ open }) => {
+    const page = await open('/', {}, saved('w', 'c3', 'h8', FRIEND));
+    await page.getByTestId('resume-checkers').waitFor();
+    await page.getByTestId('tile-checkers').dblclick();
+    await page.getByTestId('board').first().waitFor();
+    await page.waitForTimeout(500);
+    assert.equal(await page.getByTestId('board').count(), 1);
+    await page.getByTestId('open-help').dblclick();
+    await page.getByTestId('stats-won').first().waitFor();
+    await page.waitForTimeout(500);
+    assert.equal(await page.getByTestId('stats-won').count(), 1);
+  },
+
   'winning against the computer is counted once': async ({ open }) => {
     const page = await open('/game/checkers', {}, saved('w', 'c3', 'd4', EASY_WHITE));
     await tap(page, 'c3', 'e5');

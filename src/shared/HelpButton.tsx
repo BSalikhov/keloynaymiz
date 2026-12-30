@@ -11,7 +11,7 @@ export function HelpButton({ gameId }: { gameId: string }) {
       testID="open-help"
       label={t('help')}
       symbol="?"
-      onPress={() => router.push({ pathname: '/help/[id]', params: { id: gameId } })}
+      onPress={() => router.navigate({ pathname: '/help/[id]', params: { id: gameId } })}
     />
   );
 }

@@ -27,7 +27,7 @@ function Tile({ game, progress }: { game: Game; progress?: Progress }) {
     <Pressable
       testID={`tile-${game.id}`}
       role="button"
-      onPress={() => router.push({ pathname: '/game/[id]', params: { id: game.id } })}
+      onPress={() => router.navigate({ pathname: '/game/[id]', params: { id: game.id } })}
       style={({ pressed }) => [
         styles.tile,
         { backgroundColor: theme.colors.surface, borderRadius: theme.radius, opacity: pressed ? 0.8 : 1 },
@@ -68,7 +68,7 @@ export default function Home() {
     <Page
       title={t('appName')}
       back={false}
-      right={<IconButton testID="open-settings" label={t('settings')} symbol="⚙︎" onPress={() => router.push('/settings')} />}>
+      right={<IconButton testID="open-settings" label={t('settings')} symbol="⚙︎" onPress={() => router.navigate('/settings')} />}>
       <InstallHint />
       <View style={styles.grid}>
         {games.map((g) => (

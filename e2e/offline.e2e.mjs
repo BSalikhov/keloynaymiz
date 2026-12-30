@@ -81,6 +81,8 @@ export default {
   'iPhone visitors are told how to install, until they close it': async ({ open }) => {
     const page = await open('/', { userAgent: IPHONE });
     await page.getByTestId('install-hint').waitFor();
+    // The home-screen copy has its own storage on iPhones, so it needs one launch online.
+    await page.getByText('Open it there once with internet', { exact: false }).waitFor();
     await page.getByTestId('close-hint').click();
     await page.reload();
     await page.getByTestId('tile-checkers').waitFor();
