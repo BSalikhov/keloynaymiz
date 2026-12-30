@@ -207,16 +207,48 @@ describe('only the neighbours of the defender attack', () => {
   });
 });
 
+describe('everyone may attack, if so chosen', () => {
+  const hands = ['h6 cA cK', 'h9 dK dQ', 'd6 c8 hK', 'c6 c7 hQ', 's6 s7 hA'];
+  const start = () => play(deal(hands, 's8 c10', { neighbours: false }), attack('h6'));
+
+  test('all but the defender, once the starter is done', () => {
+    for (const seat of [2, 3, 4]) expect(can(start(), seat)).toEqual([]);
+    const s = by(start(), 0, PASS);
+    expect(can(s, 2)).toContainEqual(attack('d6'));
+    expect(can(s, 3)).toContainEqual(attack('c6'));
+    expect(can(s, 4)).toContainEqual(attack('s6'));
+    expect(by(s, 3, attack('c6')).table).toHaveLength(2);
+  });
+
+  test('when all is beaten the round waits for each of them', () => {
+    const s = play(start(), beat('h9'));
+    expect(s.turn).toBe(2); // the starter has nothing that fits
+    const t = play(by(by(s, 4, PASS), 2, PASS));
+    expect(t.turn).toBe(3);
+    expect(play(t, PASS).table).toEqual([]);
+  });
+
+  test('players who are out are left out', () => {
+    const s = by(play(deal(['h6 cA', 'h9 dK dQ', '', 'c6 c7 hQ', 's6 s7'], '', { neighbours: false }), attack('h6')), 0, PASS);
+    expect([0, 1, 2, 3, 4].filter((seat) => can(s, seat).some((a) => a.type === 'attack'))).toEqual([3, 4]);
+  });
+
+  test('a new game has only the neighbours attack unless told otherwise', () => {
+    expect(newGame(4, seeded(1)).neighbours).toBe(true);
+    expect(newGame(4, seeded(1), { neighbours: false }).neighbours).toBe(false);
+  });
+});
+
 test('passing on can be switched off', () => {
   const hands = ['h6 cA cK', 'd6 h9 dK', 'h7 d7 cQ'];
   const s = play(deal(hands, 's6 c7', { passing: false }), attack('h6'));
   expect(can(s, 1).some((a) => a.type === 'passOn')).toBe(false);
-  expect(newGame(3, seeded(1), false).passing).toBe(false);
+  expect(newGame(3, seeded(1), { passing: false }).passing).toBe(false);
   expect(newGame(3, seeded(1)).passing).toBe(true);
 });
 
 test('a game saved before these rules opens, with passing on', () => {
-  const { passing: _p, open: _o, ...old } = play(deal(['h6 cA cK', 'd6 h9 dK', 'h7 d7 c6'], 's6 c7'), attack('h6'));
+  const { passing: _p, open: _o, neighbours: _n, ...old } = play(deal(['h6 cA cK', 'd6 h9 dK', 'h7 d7 c6'], 's6 c7'), attack('h6'));
   expect(isState(old)).toBe(true);
   expect(can(old, 1)).toContainEqual(passOn('d6'));
   // It was the third player's turn to throw in; the starter had nothing.
@@ -462,10 +494,15 @@ test('act leaves its input alone', () => {
   expect(s).toEqual(copy);
 });
 
-test.each([true, false])('random games of anyone who may act keep every card, stay valid and finish; passing %s', (passing) => {
-  for (let g = 0; g < 400; g++) {
+test.each([
+  [true, true],
+  [false, true],
+  [true, false],
+  [false, false],
+])('random games of anyone who may act keep every card, stay valid and finish; passing %s, neighbours only %s', (passing, neighbours) => {
+  for (let g = 0; g < 300; g++) {
     const rng = seeded(g);
-    let s = newGame(2 + (g % 5), rng, passing);
+    let s = newGame(2 + (g % 5), rng, { passing, neighbours });
     for (let n = 0; outcome(s) === null; n++) {
       if (n > 5000) throw new Error('game does not end');
       if (!isState(s) || String(allCards(s)) !== String(DECK)) throw new Error(`broken state in game ${g}`);
@@ -473,7 +510,7 @@ test.each([true, false])('random games of anyone who may act keep every card, st
       expect(s.table.filter((p) => p.beat === null).length).toBeLessThanOrEqual(s.taking ? 6 : s.hands[s.defender].length);
       expect(legal(s).length).toBeGreaterThan(0);
       const all = s.hands.flatMap((_, seat) => can(s, seat).map((a) => ({ seat, a })));
-      expect(new Set(all.map((x) => x.seat)).size).toBeLessThanOrEqual(3);
+      expect(new Set(all.map((x) => x.seat)).size).toBeLessThanOrEqual(neighbours ? 3 : 6);
       const { seat, a } = all[Math.floor(rng() * all.length)];
       if (!passing) expect(a.type).not.toBe('passOn');
       s = act(s, a, seat);
@@ -488,7 +525,7 @@ test('isState rejects damaged saves', () => {
   for (const bad of [
     null, {}, { ...s, hands: [s.hands[0]] }, { ...s, hands: [s.hands[0], s.hands[0]] }, { ...s, deck: s.deck.slice(1) },
     { ...s, turn: 5 }, { ...s, attacker: s.defender }, { ...s, trumpCard: 99 }, { ...s, table: 'x' }, { ...s, limit: 9 },
-    { ...s, passed: [] }, { ...s, known: null }, { ...s, taking: 1 }, { ...s, open: 1 }, { ...s, passing: 'no' }, { ...s, last: { table: 1 } },
+    { ...s, passed: [] }, { ...s, known: null }, { ...s, taking: 1 }, { ...s, open: 1 }, { ...s, passing: 'no' }, { ...s, neighbours: 1 }, { ...s, last: { table: 1 } },
   ]) {
     expect(isState(bad)).toBe(false);
   }

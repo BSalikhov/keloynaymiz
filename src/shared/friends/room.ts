@@ -2,10 +2,12 @@ import { remove, save } from '@/shared/storage';
 
 import {
   Changing,
+  usual,
   type Level,
   type Names,
   type PartyRules,
   type Person,
+  type Picked,
   type Runner,
   type Source,
   type ToGuest,
@@ -45,7 +47,7 @@ export class HostRoom<State, Action, Update> extends Changing {
   engine: Runner<State, Action> | null = null;
   level: Level = 'easy';
   /** What the host picked in the lobby. */
-  choice: string;
+  picked: Picked;
   /** Counts games in this room; 0 is the lobby. */
   game = 0;
   /** False for a game picked up again, whose first hand is not dealt anew. */
@@ -58,7 +60,7 @@ export class HostRoom<State, Action, Update> extends Changing {
     me: Person,
   ) {
     super();
-    this.choice = rules.choice?.options[0].value ?? '';
+    this.picked = usual(rules.choices);
     this.players = [{ ...me, name: me.name.trim().slice(0, NAME_LENGTH) || '?', kind: 'host', wire: null, online: true }];
   }
 
@@ -139,15 +141,15 @@ export class HostRoom<State, Action, Update> extends Changing {
     this.gone(player);
   }
 
-  start(level: Level, choice = this.choice) {
+  start(level: Level, picked = this.picked) {
     this.level = level;
-    this.choice = choice;
+    this.picked = picked;
     this.again();
   }
 
   again() {
     this.dealt = true;
-    this.play(this.rules.deal(this.players.length, this.choice, this.engine?.state ?? null));
+    this.play(this.rules.deal(this.players.length, this.picked, this.engine?.state ?? null));
   }
 
   /** Lets the computer play for someone who is missing. */

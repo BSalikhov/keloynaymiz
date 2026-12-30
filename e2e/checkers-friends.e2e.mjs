@@ -41,7 +41,7 @@ export default {
     }
     await host.getByTestId('create-game').click();
     assert.equal(await host.getByTestId('add-computer').count(), 0);
-    await host.getByTestId('choice-b').click();
+    await host.getByTestId('side-b').click();
     await host.getByTestId('add-friend').click();
     await anna.getByTestId('join-game').click();
     await pair(host, anna);

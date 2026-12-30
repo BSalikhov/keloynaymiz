@@ -95,7 +95,7 @@ export class Engine implements Runner<State, Action> {
     if (this.paused || outcome(state) !== null) return;
     const options = state.hands.map((_, seat) => legalActions(viewOf(state, seat)));
     const isPerson = (seat: number) => !setup.isComputer(seat);
-    // Whoever the game waits for goes first; then the one who started the round, then the other attacker.
+    // Whoever the game waits for goes first; then the one who started the round, then the other attackers.
     const seat = [state.turn, state.attacker, ...options.keys()].find((s) => options[s].length > 0 && !isPerson(s));
     if (seat === undefined) return;
     const personMoves = options.some((list, s) => isPerson(s) && list.length > 0);

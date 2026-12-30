@@ -11,6 +11,7 @@ import { loadIdentity, saveIdentity, type Identity } from './identity';
 import { InviteFriend, JoinHost } from './Pairing';
 import type { Changing, Level, Names, PartyGame } from './party';
 import { HostRoom, isSavedRoom, ROOM_VERSION, roomKey, type SavedRoom } from './room';
+import { Settings } from './Settings';
 import { useAwake } from './useAwake';
 
 // These screens never look inside a game, so its types do not matter here.
@@ -133,8 +134,8 @@ function Host({ game, room, onClose }: { game: AnyGame; room: AnyRoom; onClose()
   const t = useText();
   const [inviting, setInviting] = useState(false);
   const [level, setLevel] = useState<Level>(room.level);
-  const [choice, setChoice] = useState(room.choice);
-  const { Board, choice: options, computers } = game;
+  const [picked, setPicked] = useState(room.picked);
+  const { Board, choices, computers } = game;
   const sizes = Array.from({ length: game.most - 1 }, (_, i) => i + 2).filter((n) => n >= room.people());
   const nameOf = useNameOf(room.names());
   const end = () => {
@@ -184,16 +185,8 @@ function Host({ game, room, onClose }: { game: AnyGame; room: AnyRoom; onClose()
             ]}
           />
         )}
-        {options && (
-          <Choice
-            name="choice"
-            label={t(options.label)}
-            value={choice}
-            onChange={(v) => setChoice(v)}
-            options={options.options.map((o) => ({ value: o.value, label: t(o.label) }))}
-          />
-        )}
-        <Button testID="start" label={t('start')} disabled={room.names().length < 2} onPress={() => room.start(level, choice)} />
+        <Settings settings={choices} players={room.names().length} picked={picked} onPick={setPicked} />
+        <Button testID="start" label={t('start')} disabled={room.names().length < 2} onPress={() => room.start(level, picked)} />
         <Button quiet testID="close-friends" label={t('back')} onPress={end} />
       </Scroll>
     );

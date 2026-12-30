@@ -48,15 +48,27 @@ export type RunnerSetup<State, Action> = {
   onMove(before: State, action: Action, after: State, by: number): void;
 };
 
+/** A setting of a match; the first option is the usual one. */
+export type Setting = {
+  id: string;
+  label: TextKey;
+  options: { value: string; label: TextKey }[];
+  /** With fewer players it makes no difference, so it is not shown. */
+  from?: number;
+};
+/** The value picked for each setting, by its id. */
+export type Picked = Record<string, string>;
+export const usual = (settings: Setting[] = []): Picked => Object.fromEntries(settings.map((s) => [s.id, s.options[0].value]));
+
 /** How a game is played by several people, each on their own phone. The host is seat 0. */
 export type PartyRules<State, Action, Update> = {
   id: string;
   most: number;
   /** Whether computers may fill seats from the start; they can always stand in for someone missing. */
   computers: boolean;
-  /** Something the host picks before the start. */
-  choice?: { label: TextKey; options: { value: string; label: TextKey }[] };
-  deal(players: number, choice: string, before: State | null): State;
+  /** What the host picks before the start. */
+  choices?: Setting[];
+  deal(players: number, picked: Picked, before: State | null): State;
   isState(x: unknown): x is State;
   seats(state: State): number;
   isOver(state: State): boolean;

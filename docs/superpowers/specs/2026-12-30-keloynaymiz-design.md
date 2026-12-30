@@ -101,10 +101,11 @@ Internet play, accounts, ads, purchases, leaderboards, cloud backup.
 - The bottom card sets trumps. With six players there is no deck: a random dealt
   card is shown to everyone, with its holder's name, and sets trumps. The lowest trump attacks first; if nobody holds
   a trump, the first attacker is random.
-- Only the defender's two neighbours attack, skipping players who are out. They
-  may throw in cards matching a rank on the table, also while the defender thinks.
-- The one who started the round throws in first. The other may join once the
-  starter taps Done, or has nothing that fits when all is beaten. Then both may
+- Only the defender's two neighbours attack, skipping players who are out. A match
+  setting, shown for four or more players, lets everyone attack instead. They may
+  throw in cards matching a rank on the table, also while the defender thinks.
+- The one who started the round throws in first. The others may join once the
+  starter taps Done, or has nothing that fits when all is beaten. Then all may
   throw in until the round ends. If the defender takes before that, the starter
   still goes first. After Done a player is asked again only if a new rank appears
   or the defender takes.
@@ -150,8 +151,8 @@ Internet play, accounts, ads, purchases, leaderboards, cloud backup.
 Tried on real phones first: a browser can reach another one
 over Wi-Fi or a phone's hotspot, without internet, once both have scanned a code.
 
-- Durak for 2-6 people. The host picks how many play and whether passing is
-  allowed; computers take the empty seats and make room for friends.
+- Durak for 2-6 people. The host picks how many play, who may attack and whether
+  passing is allowed; computers take the empty seats and make room for friends.
 - Checkers for 2. The host picks white, black or random, and sides change each
   game.
 - The host creates a game. For each friend: the friend scans the host's code, the

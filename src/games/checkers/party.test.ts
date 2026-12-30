@@ -17,12 +17,12 @@ function pair(): [Wire, Wire] {
   b.close = () => a.onOnline(false);
   return [a, b];
 }
-function together(choice: string) {
+function together(side: string) {
   const room = new HostRoom(checkersParty, me);
   const [h, g] = pair();
   room.welcome(h);
   const guest = new Guest(checkersParty, g, { id: 'a', name: 'Anna' });
-  room.start('easy', choice);
+  room.start('easy', { side });
   return { room, guest, line: g };
 }
 
@@ -39,7 +39,7 @@ test('the host picks a side, and sides change for the next game', () => {
 });
 
 test('random gives either side', () => {
-  const seen = new Set(Array.from({ length: 60 }, () => checkersParty.deal(2, 'random', null).white));
+  const seen = new Set(Array.from({ length: 60 }, () => checkersParty.deal(2, { side: 'random' }, null).white));
   expect(seen).toEqual(new Set([0, 1]));
 });
 

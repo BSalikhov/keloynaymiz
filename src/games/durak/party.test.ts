@@ -83,19 +83,19 @@ test('the host picks how many play; computers fill the empty seats and friends t
   expect(anna.names).toEqual(['Bek', 'Anna', 'Ali', 'Vali', null, null]);
 });
 
-test('passing is on unless the host switches it off, and stays so in the next game', () => {
-  const passing = (room: ReturnType<typeof newRoom>) => room.source.current().view.passing;
+test('passing and who may attack are as the host chose, and stay so in the next game', () => {
+  const chosen = (room: ReturnType<typeof newRoom>) => [room.source.current().view.passing, room.source.current().view.neighbours];
   const usual = newRoom();
   usual.setSize(2);
   usual.start('easy');
-  expect(passing(usual)).toBe(true);
+  expect(chosen(usual)).toEqual([true, true]);
   const room = newRoom();
   room.setSize(2);
-  room.start('easy', 'off');
-  expect(passing(room)).toBe(false);
+  room.start('easy', { passing: 'off', attackers: 'all' });
+  expect(chosen(room)).toEqual([false, false]);
   const again = HostRoom.resume(durakParty, { state: room.engine!.state, level: 'easy', players: [{ ...me, kind: 'host' }, { id: '', name: '', kind: 'computer' }] }, me);
   again.again();
-  expect(passing(again)).toBe(false);
+  expect(chosen(again)).toEqual([false, false]);
   [usual, room, again].forEach((r) => r.end());
 });
 

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 
 import { canConnect } from '@/shared/friends/connection';
 import { Friends, hasParty } from '@/shared/friends/Friends';
+import { usual, type Picked } from '@/shared/friends/party';
+import { Settings } from '@/shared/friends/Settings';
 import { HelpButton } from '@/shared/HelpButton';
 import { useText } from '@/shared/i18n';
 import { load, remove, save } from '@/shared/storage';
@@ -12,7 +14,7 @@ import type { Level } from './ai';
 import { durakParty } from './party';
 import { Play } from './Play';
 import { Round } from './Round';
-import { MOST_PLAYERS, newGame } from './rules';
+import { MOST_PLAYERS, type State } from './rules';
 import { GAME_ID, isSave, SAVE_VERSION, type Save } from './save';
 
 const PARTY = { ...durakParty, Board: Round };
@@ -29,8 +31,8 @@ export function Screen() {
     void load(KEY, SAVE_VERSION, isSave).then(setGame);
   }, []);
 
-  const start = (players: number, level: Level, passing: boolean) => {
-    const next = { state: newGame(players, Math.random, passing), level };
+  const start = (players: number, level: Level, picked: Picked, before: State | null = null) => {
+    const next = { state: durakParty.deal(players, picked, before), level };
     void save(KEY, SAVE_VERSION, next);
     setGame(next);
     setDeal((n) => n + 1);
@@ -50,7 +52,7 @@ export function Screen() {
           initial={game}
           dealt={deal > 0}
           onNewGame={leave}
-          onAgain={() => start(game.state.hands.length, game.level, game.state.passing !== false)}
+          onAgain={() => start(game.state.hands.length, game.level, {}, game.state)}
         />
       ) : (
         <Setup onStart={start} onFriends={canConnect() ? () => setFriends(true) : null} />
@@ -59,11 +61,11 @@ export function Screen() {
   );
 }
 
-function Setup(props: { onStart(players: number, level: Level, passing: boolean): void; onFriends: (() => void) | null }) {
+function Setup(props: { onStart(players: number, level: Level, picked: Picked): void; onFriends: (() => void) | null }) {
   const { onStart, onFriends } = props;
   const t = useText();
   const [players, setPlayers] = useState('2');
-  const [passing, setPassing] = useState<'on' | 'off'>('on');
+  const [picked, setPicked] = useState(() => usual(durakParty.choices));
   const [level, setLevel] = useState<Level>('easy');
   return (
     <>
@@ -85,17 +87,8 @@ function Setup(props: { onStart(players: number, level: Level, passing: boolean)
           { value: 'hard', label: t('hard') },
         ]}
       />
-      <Choice
-        name="passing"
-        label={t('passing')}
-        value={passing}
-        onChange={(v) => setPassing(v)}
-        options={[
-          { value: 'on', label: t('on') },
-          { value: 'off', label: t('off') },
-        ]}
-      />
-      <Button testID="start" label={t('start')} onPress={() => onStart(Number(players), level, passing === 'on')} />
+      <Settings settings={durakParty.choices} players={Number(players)} picked={picked} onPick={setPicked} />
+      <Button testID="start" label={t('start')} onPress={() => onStart(Number(players), level, picked)} />
       {onFriends && <Button quiet testID="friends" label={t('friendsPlay')} onPress={onFriends} />}
     </>
   );

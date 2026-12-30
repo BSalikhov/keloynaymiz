@@ -68,18 +68,21 @@ export const checkersParty: PartyRules<Table, Move, Update> = {
   id: GAME_ID,
   most: 2,
   computers: false,
-  choice: {
-    label: 'yourSide',
-    options: [
-      { value: 'w', label: 'white' },
-      { value: 'b', label: 'black' },
-      { value: 'random', label: 'randomSide' },
-    ],
-  },
+  choices: [
+    {
+      id: 'side',
+      label: 'yourSide',
+      options: [
+        { value: 'w', label: 'white' },
+        { value: 'b', label: 'black' },
+        { value: 'random', label: 'randomSide' },
+      ],
+    },
+  ],
   // After the first game the sides change each time.
-  deal: (_, choice, before) => ({
+  deal: (_, { side }, before) => ({
     board: newGame(),
-    white: before ? 1 - before.white : choice === 'random' ? Math.floor(Math.random() * 2) : choice === 'b' ? 1 : 0,
+    white: before ? 1 - before.white : side === 'random' ? Math.floor(Math.random() * 2) : side === 'b' ? 1 : 0,
   }),
   isState: (x): x is Table => {
     const t = x as Table | null;

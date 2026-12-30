@@ -364,6 +364,30 @@ export default {
     }
   },
 
+  'who may attack is chosen for four or more, and kept for the next game': async ({ open }) => {
+    const page = await open('/game/durak', { viewport: { width: 320, height: 568 }, locale: 'uz-UZ' });
+    await page.getByTestId('players-3').click();
+    assert.equal(await page.getByTestId('attackers-all').count(), 0);
+    await page.getByTestId('players-4').click();
+    assert.equal(await page.getByTestId('attackers-sides').getAttribute('aria-checked'), 'true');
+    await page.getByTestId('attackers-all').click();
+    await page.getByTestId('start').click();
+    await until(() => store(page, 'save:durak'), (s) => s?.data.state.neighbours === false);
+    const over = await open('/game/durak', {}, saved(['h6', 'h9 dK', '', ''], { neighbours: false }));
+    await tap(over, 'h6');
+    await result(over);
+    await over.getByTestId('play-again').click();
+    await until(() => store(over, 'save:durak'), (s) => s?.data.state.neighbours === false && s.data.state.hands.length === 4);
+  },
+
+  'with everyone attacking, a player across the table may throw in': async ({ open }) => {
+    const hands = ['d6 cA cK', 'c9 dK dQ', 'h9 h10 hJ', 'c8 s7 hQ'];
+    const more = { deck: 's6 sQ', table: [['h6', 'hA']], attacker: 1, defender: 2, turn: 0, open: true, limit: 3 };
+    const page = await open('/game/durak', {}, saved(hands, { ...more, neighbours: false }));
+    await tap(page, 'd6');
+    await until(() => table(page), (t) => t.includes('d6'));
+  },
+
   'a game saved by the version before opens and goes on': async ({ open }) => {
     // The last thing it knew: the third player was to throw in. It had neither "open" nor "passing".
     const page = await open('/game/durak', {}, saved(['cA cK d8', 'dK dQ', 'c6 c7 d7'], { deck: 's6 sQ', table: [['h6', 'h9']], turn: 2, limit: 3 }));

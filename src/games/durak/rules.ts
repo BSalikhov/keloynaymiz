@@ -17,10 +17,12 @@ type Shared = {
   defender: number;
   /** Whom the game waits for. The attackers may act on others' turns too: see `legalActions`. */
   turn: number;
-  /** The one who started the round has said "done", so the other attacker may throw in as well. */
+  /** The one who started the round has said "done", so the other attackers may throw in as well. */
   open?: boolean; // missing in games saved before this rule
   /** Whether a defender may pass the attack on. */
   passing?: boolean; // missing in games saved before it could be switched off, when it always was allowed
+  /** Whether only the defender's two neighbours attack, or everyone. */
+  neighbours?: boolean; // missing in older games, which go on with neighbours only
   /** The defender has given up; the others may still add cards. */
   taking: boolean;
   /** Who has nothing more to add for now. */
@@ -70,7 +72,9 @@ function nextWithCards(counts: number[], deckCount: number, from: number, step: 
 const nextIn = (s: Pick<State, 'hands' | 'deck'>, from: number) =>
   nextWithCards(s.hands.map((h) => h.length), s.deck.length, from);
 
-export function newGame(players: number, rng: Rng, passing = true): State {
+export type Options = { passing?: boolean; neighbours?: boolean };
+
+export function newGame(players: number, rng: Rng, { passing = true, neighbours = true }: Options = {}): State {
   const cards = Array.from({ length: 36 }, (_, i) => i);
   for (let i = 35; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -95,6 +99,7 @@ export function newGame(players: number, rng: Rng, passing = true): State {
     turn: attacker,
     open: false,
     passing,
+    neighbours,
     taking: false,
     passed: hands.map(() => false),
     firstRound: true,
@@ -112,13 +117,17 @@ export function viewOf(s: State, seat: number): View {
 
 export const cardsOf = (table: Pair[]) => table.flatMap((p) => (p.beat === null ? [p.attack] : [p.attack, p.beat]));
 
-/** Only the defender's two neighbours attack: the one who started the round, if still in, comes first. */
-function attackersOf(s: Pick<Shared, 'attacker' | 'defender'>, counts: number[], deckCount: number): number[] {
+/** Who attacks: the defender's two neighbours, or everyone. The one who started the round, if still in, comes first. */
+function attackersOf(s: Pick<Shared, 'attacker' | 'defender' | 'neighbours'>, counts: number[], deckCount: number): number[] {
+  if (s.neighbours === false) {
+    const clockwise = counts.map((_, i) => (s.attacker + i) % counts.length);
+    return clockwise.filter((seat) => seat !== s.defender && (deckCount > 0 || counts[seat] > 0));
+  }
   const sides = ([-1, 1] as const).map((step) => nextWithCards(counts, deckCount, s.defender, step));
   return [...new Set(sides)].filter((seat) => seat !== s.defender).sort((a, b) => Number(b === s.attacker) - Number(a === s.attacker));
 }
 
-/** Whether the second attacker may throw in too: the starter is done, or has no cards to throw. */
+/** Whether the other attackers may throw in too: the starter is done, or has no cards to throw. */
 const isOpen = (s: Shared, counts: number[]) =>
   s.open || counts[s.attacker] === 0 || (s.turn !== s.attacker && s.turn !== s.defender);
 
@@ -162,7 +171,7 @@ export function legalActions(v: View): Action[] {
   if (v.passed[v.me] || !throwersOf(v).includes(v.me)) return [];
   const list: Action[] = throwable(v, v.hand).map((card) => ({ type: 'attack', card }));
   if (v.table.length === 0) return list;
-  // The starter may let the other one in even with nothing to add.
+  // The starter may let the others in even with nothing to add.
   const holdsUp = v.me === v.attacker && !v.open && v.table.length < v.limit && attackersOf(v, v.counts, v.deckCount).length > 1;
   return list.length || holdsUp ? [...list, { type: 'pass' }] : [];
 }
@@ -272,7 +281,7 @@ export function isState(x: unknown): x is State {
   if (!isCard(s.trumpCard) || (s.deck.length > 0 && s.deck[0] !== s.trumpCard)) return false;
   if (![s.attacker, s.defender, s.turn].every(isSeat) || s.attacker === s.defender) return false;
   if (typeof s.taking !== 'boolean' || typeof s.firstRound !== 'boolean') return false;
-  if (![undefined, true, false].includes(s.open) || ![undefined, true, false].includes(s.passing)) return false;
+  if (![s.open, s.passing, s.neighbours].every((x) => x === undefined || typeof x === 'boolean')) return false;
   if (!Number.isInteger(s.limit) || s.limit < 1 || s.limit > HAND) return false;
   if (!Array.isArray(s.passed) || s.passed.length !== n || !s.passed.every((p) => typeof p === 'boolean')) return false;
   if (!Array.isArray(s.known) || s.known.length !== n || !s.known.every((k, i) => areCards(k) && k.every((c) => s.hands[i].includes(c)))) return false;

@@ -168,11 +168,13 @@ export default {
     await page.getByTestId('my-name').fill('Bek');
     await page.getByTestId('create-game').click();
     await page.getByTestId('players-6').click();
+    await page.getByTestId('attackers-all').click();
     assert.equal((await people(page)).length, 6);
     await page.getByTestId('players-3').click();
     assert.deepEqual(await people(page), ['Bek', 'Computer 1', 'Computer 2']);
     await page.getByTestId('remove-2').click();
-    await page.getByTestId('choice-off').click();
+    assert.equal(await page.getByTestId('attackers-all').count(), 0); // two or three play the same either way
+    await page.getByTestId('passing-off').click();
     await page.getByTestId('start').click();
     await until(async () => (await hand(page)).length, (n) => n >= 5);
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('keloynaymiz:friends:durak')).data.state.passing), false);
