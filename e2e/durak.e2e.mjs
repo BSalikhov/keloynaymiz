@@ -39,7 +39,7 @@ async function until(read, expected) {
   }
   assert.fail(`still ${JSON.stringify(last)}, wanted ${expected}`);
 }
-const store = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(`keloynaymiz:${k}`)), key);
+const store = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(`zerikma:${k}`)), key);
 const hand = (page) => page.locator('[data-testid^=card-]').evaluateAll((els) => els.map((e) => e.dataset.testid.slice(5)));
 const table = (page) => page.locator('[data-testid^=table-]').evaluateAll((els) => els.map((e) => e.dataset.testid.slice(6)));
 const tap = (page, name) => page.getByTestId(`card-${name}`).click();

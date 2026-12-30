@@ -114,7 +114,7 @@ export default {
     await host.getByTestId('play-again').click();
     await until(() => status(anna), 'Your move'); // Anna is white now
     await until(() => status(host), 'Anna to move');
-    assert.equal(await host.evaluate(() => localStorage.getItem('keloynaymiz:stats:checkers')), null);
+    assert.equal(await host.evaluate(() => localStorage.getItem('zerikma:stats:checkers')), null);
     await anna.getByTestId('new-game').click();
     await anna.getByTestId('confirm-new').click();
     await host.getByTestId('take-over-1').click();

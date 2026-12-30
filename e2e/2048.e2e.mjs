@@ -20,7 +20,7 @@ async function until(read, expected) {
 }
 const board = async (page) => (await page.getByTestId('board').getAttribute('aria-label')).split(',').map(Number);
 const text = (page, id) => page.getByTestId(id).innerText();
-const store = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(`keloynaymiz:${k}`)), key);
+const store = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(`zerikma:${k}`)), key);
 const filled = (b) => b.filter(Boolean).length;
 const toStoredBoard = (state) => {
   const b = Array(16).fill(0);

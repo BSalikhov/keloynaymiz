@@ -7,7 +7,7 @@ self.addEventListener('push', (event) => {
     read()
       .catch(() => null)
       .then((note) =>
-        self.registration.showNotification(note?.title ?? 'Keloynaymiz', {
+        self.registration.showNotification(note?.title ?? 'Zerikma', {
           body: note?.body,
           tag: 'call-back', // a new one replaces the old one
           icon: 'icons/192.png',

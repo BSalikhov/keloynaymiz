@@ -72,6 +72,8 @@ export default {
     const href = await page.locator('link[rel=manifest]').evaluate((el) => el.href);
     const manifest = await (await fetch(href)).json();
     assert.equal(manifest.display, 'standalone');
+    assert.deepEqual([manifest.name, manifest.short_name], ['Zerikma', 'Zerikma']);
+    assert.equal(await page.locator('meta[name=apple-mobile-web-app-title]').getAttribute('content'), 'Zerikma');
     assert.equal(new URL(manifest.start_url, href).href, `${url}/`);
     const icons = [...manifest.icons.map((i) => new URL(i.src, href).href), await page.locator('link[rel=apple-touch-icon]').evaluate((el) => el.href)];
     assert.equal(icons.length, 4);

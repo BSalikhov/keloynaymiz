@@ -5,6 +5,17 @@ const LIGHT = 'rgb(233, 239, 232)';
 const DARK = 'rgb(15, 24, 20)';
 
 export default {
+  'the name is white and green in both themes': async ({ open }) => {
+    for (const colorScheme of ['light', 'dark']) {
+      const name = (await open('/', { colorScheme })).getByTestId('app-name');
+      assert.equal(await name.innerText(), 'Zerikma');
+      const colorOf = (el) => el.evaluate((e) => getComputedStyle(e).color);
+      assert.equal(await colorOf(name), 'rgb(255, 255, 255)');
+      assert.equal(await name.locator('*').innerText(), 'ma');
+      assert.equal(await colorOf(name.locator('*')), 'rgb(91, 208, 143)');
+    }
+  },
+
   'home shows only the games that exist': async ({ open }) => {
     const page = await open();
     await page.getByTestId('tile-checkers').waitFor();

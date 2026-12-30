@@ -9,7 +9,7 @@ import { formatNumber, useText } from '@/shared/i18n';
 import { InstallHint } from '@/shared/InstallHint';
 import { load, loadStats, type Stats } from '@/shared/storage';
 import { useTheme } from '@/shared/theme';
-import { Body, IconButton, Page } from '@/shared/ui';
+import { AppName, Body, IconButton, Page } from '@/shared/ui';
 
 type Progress = { stats: Stats; unfinished: boolean };
 
@@ -75,7 +75,7 @@ function Home() {
 
   return (
     <Page
-      title={t('appName')}
+      title={<AppName />}
       back={false}
       right={<IconButton testID="open-settings" label={t('settings')} symbol="⚙︎" onPress={() => router.navigate('/settings')} />}>
       <InstallHint />

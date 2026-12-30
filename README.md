@@ -1,8 +1,8 @@
-# Keloynaymiz
+# Zerikma
 
 Casual games that work without internet. So far: Russian checkers, 2048, color match and Durak.
 
-- Design: `docs/superpowers/specs/2026-12-30-keloynaymiz-design.md`
+- Design: `docs/superpowers/specs/2026-12-30-zerikma-design.md`
 - Plans: `docs/superpowers/plans/`
 
 ## Run it
@@ -23,7 +23,7 @@ Casual games that work without internet. So far: Russian checkers, 2048, color m
     npm run build:pwa    # writes dist/
 
 Upload `dist/` to any static host that serves HTTPS. For a subfolder, such as
-`https://name.github.io/keloynaymiz/`, build with `BASE_URL=/keloynaymiz`. After the
+`https://name.github.io/zerikma/`, build with `BASE_URL=/zerikma`. After the
 first visit the app works offline; a new version starts at the next launch.
 
 ## Playing with friends
@@ -40,10 +40,10 @@ this only when it knows the server's address: `SERVER` in `online.ts`, or `EXPO_
 
 Once, in the Cloudflare dashboard (a free account):
 
-1. Workers & Pages > Create application > import a repository > GitHub > `keloynaymiz`.
+1. Workers & Pages > Create application > import a repository > GitHub > `zerikma`.
 2. Name `zerikma` (the same as `name` in `wrangler.jsonc`), deploy command `npx wrangler deploy`, no build command. Leave the root
    directory empty: Cloudflare must find `wrangler.jsonc`, or it puts a copy of the app there instead of the server.
-3. Its address is `https://zerikma.<account>.workers.dev`; it answers "Keloynaymiz game server".
+3. Its address is `https://zerikma.<account>.workers.dev`; it answers "Zerikma game server".
    Put `wss://zerikma.<account>.workers.dev` into `online.ts`.
 
 From then on a push to `main` updates it. Under Settings > Build, set the watch paths to `server/*` and `wrangler.jsonc`, so that only changes

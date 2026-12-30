@@ -2,7 +2,7 @@
 
 **Goal:** Add color match: 30 levels of swapping neighbours to line up three or more.
 
-**Spec:** `docs/superpowers/specs/2026-12-30-keloynaymiz-design.md` (Color match). The Global Constraints of `2026-12-30-shell-and-checkers.md` apply.
+**Spec:** `docs/superpowers/specs/2026-12-30-zerikma-design.md` (Color match). The Global Constraints of `2026-12-30-shell-and-checkers.md` apply.
 
 **Architecture:** `src/games/colors/`. `rules.ts` holds pure rules; a swap returns the final state plus the steps to show. `levels.ts` holds the 30 levels. The screen saves the final state at once, then plays the steps.
 

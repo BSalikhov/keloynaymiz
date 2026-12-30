@@ -55,8 +55,8 @@ test('codes are read from what people type or paste', () => {
 });
 
 test('the link opens the home page of the app, wherever it is hosted', () => {
-  expect(linkTo('durak', '123456789', 'https://a.github.io/keloynaymiz/game/durak?x=1')).toBe(
-    'https://a.github.io/keloynaymiz/?game=durak&room=123456789',
+  expect(linkTo('durak', '123456789', 'https://a.github.io/zerikma/game/durak?x=1')).toBe(
+    'https://a.github.io/zerikma/?game=durak&room=123456789',
   );
   expect(linkTo('checkers', '123456789', 'http://127.0.0.1:80/game/checkers')).toBe('http://127.0.0.1:80/?game=checkers&room=123456789');
 });

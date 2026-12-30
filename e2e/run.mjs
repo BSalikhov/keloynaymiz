@@ -61,7 +61,7 @@ async function run({ file, name, test }) {
     contexts.push(context);
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(e));
-    const seed = Object.entries(storage).map(([k, v]) => [`keloynaymiz:${k}`, typeof v === 'string' ? v : JSON.stringify(v)]);
+    const seed = Object.entries(storage).map(([k, v]) => [`zerikma:${k}`, typeof v === 'string' ? v : JSON.stringify(v)]);
     if (seed.length) {
       await page.route('**/seed', (route) => route.fulfill({ contentType: 'text/html', body: '' }));
       await page.goto(`${server.url}/seed`);

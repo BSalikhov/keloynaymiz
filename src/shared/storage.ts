@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const PREFIX = 'keloynaymiz:';
+const PREFIX = 'zerikma:';
 
 // One queue for everything, so quick successive saves land in order and loads see them.
 let queue: Promise<unknown> = Promise.resolve();

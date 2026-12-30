@@ -75,7 +75,7 @@ export default {
     assert.match(await anna.getByTestId('seat-0').innerText(), /Bek/);
     assert.ok((await anna.getByTestId('seat-2').boundingBox()).x < (await anna.getByTestId('seat-0').boundingBox()).x);
 
-    const kept = () => host.evaluate(() => localStorage.getItem('keloynaymiz:friends:durak'));
+    const kept = () => host.evaluate(() => localStorage.getItem('zerikma:friends:durak'));
     const first = await kept();
     for (let i = 0; i < 60; i++) {
       for (const page of [host, anna, ali]) await nudge(page);
@@ -89,7 +89,7 @@ export default {
     await host.getByTestId('waiting').waitFor({ timeout: 15000 });
     assert.equal(await host.getByTestId('waiting').innerText(), 'Waiting for Anna');
     await ali.getByTestId('waiting').waitFor({ timeout: 5000 });
-    const saved = await host.evaluate(() => JSON.parse(localStorage.getItem('keloynaymiz:friends:durak')).data.state);
+    const saved = await host.evaluate(() => JSON.parse(localStorage.getItem('zerikma:friends:durak')).data.state);
     const back = await context.newPage();
     await back.goto(host.url());
     await back.getByTestId('friends').click();
@@ -107,8 +107,8 @@ export default {
     await host.getByTestId('confirm-new').click();
     await ali.getByTestId('party-over').waitFor();
     await back.getByTestId('party-over').waitFor();
-    assert.equal(await host.evaluate(() => localStorage.getItem('keloynaymiz:friends:durak')), null);
-    assert.equal(await host.evaluate(() => localStorage.getItem('keloynaymiz:stats:durak')), null);
+    assert.equal(await host.evaluate(() => localStorage.getItem('zerikma:friends:durak')), null);
+    assert.equal(await host.evaluate(() => localStorage.getItem('zerikma:stats:durak')), null);
   },
 
   'a saved game goes on, ends for both, and another starts without scanning': async ({ open }) => {
@@ -180,7 +180,7 @@ export default {
     await page.getByTestId('passing-off').click();
     await page.getByTestId('start').click();
     await until(async () => (await hand(page)).length, (n) => n >= 5);
-    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('keloynaymiz:friends:durak')).data.state.passing), false);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('zerikma:friends:durak')).data.state.passing), false);
     // Looking elsewhere does not end it.
     await page.getByTestId('go-back').click();
     await page.getByTestId('tile-durak').click();

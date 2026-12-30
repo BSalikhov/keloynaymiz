@@ -39,7 +39,7 @@ export default {
     const code = new URL(request.url).pathname.slice(1);
     const origin = request.headers.get('origin');
     if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
-      if (code !== 'push-key' || !isOurs(origin, env)) return new Response('Keloynaymiz game server');
+      if (code !== 'push-key' || !isOurs(origin, env)) return new Response('Zerikma game server');
       const { publicKey } = await keysOf(env).get();
       return new Response(publicKey, { headers: { 'access-control-allow-origin': origin, vary: 'origin' } });
     }

@@ -1,4 +1,6 @@
-# Keloynaymiz: design
+# Zerikma: design
+
+Called Keloynaymiz until 2026-12-30.
 
 Items marked **(call)** are proposals made while
 writing this up, not things you asked for. Change any of them.
@@ -45,7 +47,7 @@ agreed on 2026-12-30, see `2026-12-30-online-friends-design.md`), accounts, ads,
 ### Home screen
 
     +---------------------------+
-    |  Keloynaymiz            [*]  |   [*] = settings
+    |  Zerikma                [*]  |   [*] = settings
     |  +---------+ +---------+  |
     |  | 2048    | | Colors  |  |
     |  | Best    | | Level   |  |

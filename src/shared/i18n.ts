@@ -3,7 +3,6 @@ import { useLocales } from 'expo-localization';
 import { useSettings, type Settings } from './settings';
 
 export const en = {
-  appName: 'Keloynaymiz',
   back: 'Back',
   home: 'Home',
   resume: 'Resume',
@@ -26,7 +25,7 @@ export const en = {
   newGameAsk: 'Give up this game and start a new one?',
   startOver: 'Start over',
   keepPlaying: 'Keep playing',
-  installTitle: 'Keep Keloynaymiz on your phone',
+  installTitle: 'Keep Zerikma on your phone',
   installText: 'Tap Share, then “Add to Home Screen”. Open it there once with internet. After that it works without internet, and your games stay saved.',
   close: 'Close',
   checkers: 'Checkers',
@@ -163,7 +162,7 @@ export const en = {
   linkCopied: 'Copied. Paste it to your friends',
   copyLink: 'Copy this link and send it to your friends',
   codeHint: 'Your friend opens the link. Or in the app: “Join”, then this code.',
-  inviteText: 'Let’s play! {game} in Keloynaymiz:\n{link}\nCode for the app: {code}',
+  inviteText: 'Let’s play! {game} in Zerikma:\n{link}\nCode for the app: {code}',
   enterCode: 'The code from your friend (9 digits)',
   invited: 'A friend invites you to play. What is your name?',
   noInternet: 'There is no internet. The game connects by itself when it is back.',
@@ -181,7 +180,6 @@ export const en = {
 export type TextKey = keyof typeof en;
 
 export const ru: Record<TextKey, string> = {
-  appName: 'Keloynaymiz',
   back: 'Назад',
   home: 'На главную',
   resume: 'Продолжить',
@@ -204,7 +202,7 @@ export const ru: Record<TextKey, string> = {
   newGameAsk: 'Закончить эту партию и начать новую?',
   startOver: 'Начать заново',
   keepPlaying: 'Играть дальше',
-  installTitle: 'Сохраните Keloynaymiz на телефоне',
+  installTitle: 'Сохраните Zerikma на телефоне',
   installText:
     'Нажмите «Поделиться», затем «На экран „Домой“». Один раз откройте игру оттуда с интернетом. Дальше она работает без интернета, а партии не пропадут.',
   close: 'Закрыть',
@@ -342,7 +340,7 @@ export const ru: Record<TextKey, string> = {
   linkCopied: 'Скопировано. Отправьте друзьям',
   copyLink: 'Скопируйте эту ссылку и отправьте друзьям',
   codeHint: 'Друг открывает ссылку. Или в приложении: «Присоединиться» и этот код.',
-  inviteText: 'Давай сыграем! {game} в Keloynaymiz:\n{link}\nКод для приложения: {code}',
+  inviteText: 'Давай сыграем! {game} в Zerikma:\n{link}\nКод для приложения: {code}',
   enterCode: 'Код от друга (9 цифр)',
   invited: 'Друг приглашает вас в игру. Как вас зовут?',
   noInternet: 'Нет интернета. Игра подключится сама, когда он появится.',
@@ -358,7 +356,6 @@ export const ru: Record<TextKey, string> = {
 };
 
 export const uz: Record<TextKey, string> = {
-  appName: 'Keloynaymiz',
   back: 'Orqaga',
   home: 'Bosh sahifaga',
   resume: 'Davom ettirish',
@@ -381,7 +378,7 @@ export const uz: Record<TextKey, string> = {
   newGameAsk: 'Bu o‘yinni to‘xtatib, yangisini boshlaysizmi?',
   startOver: 'Yangidan boshlash',
   keepPlaying: 'Davom etish',
-  installTitle: 'Keloynaymiz telefoningizda qolsin',
+  installTitle: 'Zerikma telefoningizda qolsin',
   installText:
     'Ulashish (Share) tugmasini bosing, so‘ng “Bosh ekranga qo‘shish” (Add to Home Screen) ni tanlang. O‘yinni o‘sha yerdan bir marta internet bilan oching. Keyin u internetsiz ishlaydi va o‘yinlaringiz saqlanib qoladi.',
   close: 'Yopish',
@@ -519,7 +516,7 @@ export const uz: Record<TextKey, string> = {
   linkCopied: 'Nusxalandi. Do‘stlaringizga yuboring',
   copyLink: 'Shu havolani nusxalab, do‘stlaringizga yuboring',
   codeHint: 'Do‘stingiz havolani ochadi. Yoki ilovada: “Qo‘shilish”, keyin shu kod.',
-  inviteText: 'Keling, o‘ynaymiz! Keloynaymiz, {game}:\n{link}\nIlova uchun kod: {code}',
+  inviteText: 'Keling, o‘ynaymiz! Zerikma, {game}:\n{link}\nIlova uchun kod: {code}',
   enterCode: 'Do‘stingiz bergan kod (9 ta raqam)',
   invited: 'Do‘stingiz sizni o‘yinga taklif qilyapti. Ismingiz nima?',
   noInternet: 'Internet yo‘q. U paydo bo‘lganda o‘yin o‘zi ulanadi.',

@@ -23,7 +23,7 @@ async function until(read, expected) {
 }
 const board = (page) => page.getByTestId('board').getAttribute('aria-label');
 const text = (page, id) => page.getByTestId(id).innerText();
-const store = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(`keloynaymiz:${k}`)), key);
+const store = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(`zerikma:${k}`)), key);
 const tap = async (page, ...cells) => {
   for (const c of cells) await page.getByTestId(`cell-${c}`).click();
 };
@@ -163,7 +163,10 @@ export default {
     await tap(page, 20, 21);
     await settled(page);
     assert.equal(await page.getByTestId('points').count(), 0);
-    assert.ok((await store(page, 'save:colors')).data.score >= 640);
+    // The gems that pour in may happen to win the level; then nothing is left to save.
+    const kept = await store(page, 'save:colors');
+    if (kept) assert.ok(kept.data.score >= 640);
+    else await page.getByTestId('next-level').waitFor();
   },
 
   'a win is celebrated over the board, nothing waits for it, and it clears away': async ({ open }) => {

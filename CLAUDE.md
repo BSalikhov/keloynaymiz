@@ -1,7 +1,7 @@
-# Keloynaymiz
+# Zerikma
 
 A mobile web app (PWA) with games that work without internet, alone or with friends nearby.
-Live: https://bsalikhov.github.io/keloynaymiz/
+Live: https://bsalikhov.github.io/zerikma/
 
 Start with `docs/STATUS.md`: what is done, what is under way and what comes next.
 Update it as part of every task. How things are built: `README.md`. What was agreed: `docs/superpowers/specs/`.

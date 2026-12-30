@@ -13,8 +13,18 @@ export function useGoBack() {
   return () => (router.canGoBack() ? router.back() : router.replace('/'));
 }
 
+/** The app's name in its own colors. White needs something dark behind it. */
+export function AppName() {
+  const theme = useTheme();
+  return (
+    <Text testID="app-name" style={[styles.appName, !theme.dark && styles.appNamePlate]}>
+      Zerik<Text style={styles.appNameEnd}>ma</Text>
+    </Text>
+  );
+}
+
 /** A page: header with an optional back button, then content. `scroll` off for games. */
-export function Page(props: { title: string; right?: ReactNode; back?: boolean; scroll?: boolean; children: ReactNode }) {
+export function Page(props: { title: ReactNode; right?: ReactNode; back?: boolean; scroll?: boolean; children: ReactNode }) {
   const { title, right, back = true, scroll = true, children } = props;
   const theme = useTheme();
   const t = useText();
@@ -173,6 +183,9 @@ const styles = StyleSheet.create({
   },
   title: { flex: 1, fontSize: 20, lineHeight: 28 },
   titleLarge: { fontSize: 28, lineHeight: 40 },
+  appName: { color: '#FFFFFF' },
+  appNamePlate: { backgroundColor: '#14231C', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 2 },
+  appNameEnd: { color: '#5BD08F' },
   icon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   iconText: { fontSize: 24, lineHeight: 28 },
   button: { minHeight: 48, borderRadius: 16, paddingHorizontal: 20, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },

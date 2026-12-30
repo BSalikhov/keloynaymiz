@@ -152,8 +152,8 @@ export default {
     await host.getByTestId('new-game').click();
     await host.getByTestId('confirm-new').click();
     for (const page of [back, ali]) await page.getByTestId('party-over').waitFor();
-    assert.equal(await host.evaluate(() => localStorage.getItem('keloynaymiz:online:durak')), null);
-    await until(() => ali.evaluate(() => localStorage.getItem('keloynaymiz:online:durak')), null);
+    assert.equal(await host.evaluate(() => localStorage.getItem('zerikma:online:durak')), null);
+    await until(() => ali.evaluate(() => localStorage.getItem('zerikma:online:durak')), null);
     await ali.getByTestId('close-friends').click();
     await until(async () => new URL(ali.url()).search, '');
     await ali.getByTestId('start').waitFor();
