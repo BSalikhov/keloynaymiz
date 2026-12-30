@@ -1,23 +1,28 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { loadIdentity, saveIdentity, type Identity } from '@/shared/friends/identity';
-import { InviteFriend, JoinHost } from '@/shared/friends/Pairing';
-import { useAwake } from '@/shared/friends/useAwake';
 import { useText } from '@/shared/i18n';
 import { load } from '@/shared/storage';
 import { useTheme } from '@/shared/theme';
 import { Body, Button, Choice, Field, IconButton } from '@/shared/ui';
 
-import type { Level } from '../ai';
-import { Round } from '../Round';
 import { Guest } from './guest';
-import { HostRoom, isSavedRoom, ROOM_KEY, type SavedRoom } from './host';
-import type { Changing, Names } from './messages';
+import { loadIdentity, saveIdentity, type Identity } from './identity';
+import { InviteFriend, JoinHost } from './Pairing';
+import type { Changing, Level, Names, PartyGame } from './party';
+import { HostRoom, isSavedRoom, ROOM_VERSION, roomKey, type SavedRoom } from './room';
+import { useAwake } from './useAwake';
 
-/** Kept outside the screen, so that looking elsewhere in the app does not end the game. */
-let party: { room: HostRoom } | { guest: Guest } | null = null;
-export const hasParty = () => party !== null;
+// These screens never look inside a game, so its types do not matter here.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type AnyGame = PartyGame<any, any, any>;
+type AnyRoom = HostRoom<any, any, any>;
+type AnyGuest = Guest<any, any, any>;
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+/** By game. Kept outside the screen, so that looking elsewhere in the app does not end it. */
+const parties = new Map<string, { room: AnyRoom } | { guest: AnyGuest }>();
+export const hasParty = (gameId: string) => parties.has(gameId);
 
 const useChanging = (thing: Changing) => useSyncExternalStore(thing.watch, thing.version, thing.version);
 
@@ -27,38 +32,39 @@ function useNameOf(names: Names) {
   return (seat: number) => names[seat] ?? (short ? `🤖 ${seat}` : `${t('computer')} ${seat}`);
 }
 
-export function Friends({ onClose }: { onClose(): void }) {
-  const [, setCount] = useState(0);
-  const set = (next: typeof party) => {
-    party = next;
-    setCount((n) => n + 1);
+export function Friends({ game, onClose }: { game: AnyGame; onClose(): void }) {
+  const [party, setParty] = useState(() => parties.get(game.id) ?? null);
+  const set = (next: NonNullable<typeof party>) => {
+    parties.set(game.id, next);
+    setParty(next);
   };
   const close = () => {
-    party = null;
+    parties.delete(game.id);
     onClose();
   };
-  if (party && 'room' in party) return <Host room={party.room} onClose={close} />;
-  if (party) return <Joined guest={party.guest} onGuest={(guest) => set({ guest })} onClose={close} />;
-  return <Door onRoom={(room) => set({ room })} onGuest={(guest) => set({ guest })} onClose={onClose} />;
+  if (party && 'room' in party) return <Host game={game} room={party.room} onClose={close} />;
+  if (party) return <Joined game={game} guest={party.guest} onGuest={(guest) => set({ guest })} onClose={close} />;
+  return <Door game={game} onRoom={(room) => set({ room })} onGuest={(guest) => set({ guest })} onClose={onClose} />;
 }
 
 /** Name, then create or join. */
-function Door(props: { onRoom(room: HostRoom): void; onGuest(guest: Guest): void; onClose(): void }) {
+function Door(props: { game: AnyGame; onRoom(room: AnyRoom): void; onGuest(guest: AnyGuest): void; onClose(): void }) {
+  const { game } = props;
   const t = useText();
   const [me, setMe] = useState<Identity | null>(null);
-  const [saved, setSaved] = useState<SavedRoom | null>(null);
+  const [saved, setSaved] = useState<SavedRoom<unknown> | null>(null);
   const [joining, setJoining] = useState(false);
 
   useEffect(() => {
     void loadIdentity().then(setMe);
-    void load(ROOM_KEY, 1, isSavedRoom).then(setSaved);
-  }, []);
+    void load(roomKey(game.id), ROOM_VERSION, isSavedRoom<unknown>(game)).then(setSaved);
+  }, [game]);
 
   if (!me) return null;
   if (joining) {
     return (
       <Scroll>
-        <JoinHost onWire={(wire) => props.onGuest(new Guest(wire, me))} onCancel={() => setJoining(false)} />
+        <JoinHost onWire={(wire) => props.onGuest(new Guest(game, wire, me))} onCancel={() => setJoining(false)} />
       </Scroll>
     );
   }
@@ -76,7 +82,7 @@ function Door(props: { onRoom(room: HostRoom): void; onGuest(guest: Guest): void
           testID="continue-friends"
           label={t('continueFriends')}
           disabled={!ready}
-          onPress={() => go(() => props.onRoom(HostRoom.resume(saved, me)))}
+          onPress={() => go(() => props.onRoom(HostRoom.resume(game, saved, me)))}
         />
       )}
       <Button
@@ -84,7 +90,7 @@ function Door(props: { onRoom(room: HostRoom): void; onGuest(guest: Guest): void
         testID="create-game"
         label={t('createGame')}
         disabled={!ready}
-        onPress={() => go(() => props.onRoom(new HostRoom(me)))}
+        onPress={() => go(() => props.onRoom(new HostRoom(game, me)))}
       />
       <Button quiet testID="join-game" label={t('joinGame')} disabled={!ready} onPress={() => go(() => setJoining(true))} />
       <Button quiet testID="close-friends" label={t('back')} onPress={props.onClose} />
@@ -120,13 +126,15 @@ function People({ names, onRemove }: { names: Names; onRemove?(seat: number): vo
   );
 }
 
-function Host({ room, onClose }: { room: HostRoom; onClose(): void }) {
+function Host({ game, room, onClose }: { game: AnyGame; room: AnyRoom; onClose(): void }) {
   'use no memo'; // the room changes by itself; the compiler would keep old names
   useChanging(room);
   useAwake(true);
   const t = useText();
   const [inviting, setInviting] = useState(false);
   const [level, setLevel] = useState<Level>(room.level);
+  const [choice, setChoice] = useState(room.choice);
+  const { Board, choice: options, computers } = game;
   const nameOf = useNameOf(room.names());
   const end = () => {
     room.end();
@@ -155,7 +163,7 @@ function Host({ room, onClose }: { room: HostRoom; onClose(): void }) {
               label={t('addFriend')}
               onPress={() => setInviting(true)}
             />
-            <Button quiet testID="add-computer" label={t('addComputer')} onPress={() => room.addComputer()} />
+            {computers && <Button quiet testID="add-computer" label={t('addComputer')} onPress={() => room.addComputer()} />}
           </>
         )}
         {room.hasComputer() && (
@@ -171,7 +179,16 @@ function Host({ room, onClose }: { room: HostRoom; onClose(): void }) {
             ]}
           />
         )}
-        <Button testID="start" label={t('start')} disabled={room.names().length < 2} onPress={() => room.start(level)} />
+        {options && (
+          <Choice
+            name="choice"
+            label={t(options.label)}
+            value={choice}
+            onChange={(v) => setChoice(v)}
+            options={options.options.map((o) => ({ value: o.value, label: t(o.label) }))}
+          />
+        )}
+        <Button testID="start" label={t('start')} disabled={room.names().length < 2} onPress={() => room.start(level, choice)} />
         <Button quiet testID="close-friends" label={t('back')} onPress={end} />
       </Scroll>
     );
@@ -179,7 +196,7 @@ function Host({ room, onClose }: { room: HostRoom; onClose(): void }) {
 
   const missing = room.missing();
   return (
-    <Round
+    <Board
       key={room.game}
       source={room.source}
       nameOf={nameOf}
@@ -215,22 +232,35 @@ function Host({ room, onClose }: { room: HostRoom; onClose(): void }) {
   );
 }
 
-function Joined({ guest, onGuest, onClose }: { guest: Guest; onGuest(guest: Guest): void; onClose(): void }) {
+function Joined({
+  game,
+  guest,
+  onGuest,
+  onClose,
+}: {
+  game: AnyGame;
+  guest: AnyGuest;
+  onGuest(guest: AnyGuest): void;
+  onClose(): void;
+}) {
   'use no memo'; // as above
   useChanging(guest);
   useAwake(true);
   const t = useText();
   const [scanning, setScanning] = useState(false);
+  const { Board } = game;
   const nameOf = useNameOf(guest.names);
   const leave = () => {
     guest.leave();
     onClose();
   };
 
-  if (guest.stage === 'full' || guest.stage === 'over') {
+  if (guest.isDone()) {
     return (
       <Scroll>
-        <Body testID="party-over">{t(guest.stage === 'full' ? 'roomFull' : 'roomOver')}</Body>
+        <Body testID="party-over">
+          {t(guest.stage === 'full' ? 'roomFull' : guest.stage === 'other' ? 'otherGame' : 'roomOver')}
+        </Body>
         <Button testID="close-friends" label={t('back')} onPress={onClose} />
       </Scroll>
     );
@@ -240,7 +270,7 @@ function Joined({ guest, onGuest, onClose }: { guest: Guest; onGuest(guest: Gues
     <>
       {scanning ? (
         <JoinHost
-          onWire={(wire) => void loadIdentity().then((me) => onGuest(new Guest(wire, me)))}
+          onWire={(wire) => void loadIdentity().then((me) => onGuest(new Guest(game, wire, me)))}
           onCancel={() => setScanning(false)}
         />
       ) : (
@@ -267,7 +297,7 @@ function Joined({ guest, onGuest, onClose }: { guest: Guest; onGuest(guest: Gues
     );
   }
   return (
-    <Round
+    <Board
       key={guest.game}
       source={guest.source}
       nameOf={nameOf}

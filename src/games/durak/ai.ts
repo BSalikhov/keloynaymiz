@@ -1,8 +1,9 @@
+import type { Level } from '@/shared/friends/party';
 import type { Rng } from '@/shared/rng';
 
 import { act, legalActions, outcome, rankOf, suitOf, viewOf, type Action, type Card, type State, type View } from './rules';
 
-export type Level = 'easy' | 'medium' | 'hard';
+export type { Level };
 
 const HARD_MS = 400;
 const EASY_RANDOM = 0.35;

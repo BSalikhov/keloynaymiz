@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useFeedback } from '@/shared/feedback';
+import type { BoardProps } from '@/shared/friends/party';
 import { useText } from '@/shared/i18n';
 import { useTheme } from '@/shared/theme';
 import { Body, Button } from '@/shared/ui';
@@ -18,28 +19,8 @@ const WRONG_MS = 1500;
 const ROLE_SIGN = { attacks: '⚔️', defends: '🛡️', outNow: '✅' };
 const PULL = 36; // pulling a card up this far puts it on the table
 const LIFT_MS = 90; // a tapped card comes up before it flies
-/** Where the moves come from: a game on this phone, or one on a friend's. */
-export type Source = {
-  current(): Update;
-  listen(show: (update: Update) => void): () => void;
-  act(action: Action): void;
-};
-
 /** The table, the hand and everything one player sees and does. */
-export function Round(props: {
-  source: Source;
-  /** Everyone but this player, by seat. */
-  nameOf(seat: number): string;
-  /** A new game, so the first hand is dealt from the deck. */
-  dealt: boolean;
-  /** The button at the bottom left; it asks first during a game. */
-  quit: { label: string; question: string; confirm: string; run(): void };
-  /** At the end: another game, if this player may start one, and a way out. */
-  again: (() => void) | null;
-  exit: { label: string; run(): void };
-  /** Covers the game while it cannot go on. */
-  pause?: ReactNode;
-}) {
+export function Round(props: BoardProps<Update, Action>) {
   const { source, nameOf, dealt, quit, again, exit, pause } = props;
   const t = useText();
   const { colors, display, radius } = useTheme();

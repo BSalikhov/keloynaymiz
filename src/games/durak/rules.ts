@@ -40,6 +40,7 @@ export type State = Shared & {
 /** What one seat may know. */
 export type View = Shared & { me: number; hand: Card[]; counts: number[]; deckCount: number };
 
+export const MOST_PLAYERS = 5;
 const HAND = 6;
 const FIRST_LIMIT = 5;
 
@@ -223,7 +224,7 @@ export function isState(x: unknown): x is State {
   const isSeat = (p: unknown) => Number.isInteger(p) && (p as number) >= 0 && (p as number) < n;
   const isTable = (t: unknown) =>
     Array.isArray(t) && t.every((p) => typeof p === 'object' && p !== null && isCard(p.attack) && (p.beat === null || isCard(p.beat)));
-  if (n < 2 || n > 5 || !s.hands.every(areCards) || !areCards(s.deck) || !areCards(s.discard) || !isTable(s.table)) return false;
+  if (n < 2 || n > MOST_PLAYERS || !s.hands.every(areCards) || !areCards(s.deck) || !areCards(s.discard) || !isTable(s.table)) return false;
   if (!isCard(s.trumpCard) || (s.deck.length > 0 && s.deck[0] !== s.trumpCard)) return false;
   if (![s.attacker, s.defender, s.turn].every(isSeat) || s.attacker === s.defender) return false;
   if (typeof s.taking !== 'boolean' || typeof s.firstRound !== 'boolean') return false;

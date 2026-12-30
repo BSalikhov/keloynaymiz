@@ -1,10 +1,15 @@
+import { Guest } from '@/shared/friends/guest';
+import { HostRoom, isSavedRoom, roomKey } from '@/shared/friends/room';
 import type { Wire } from '@/shared/friends/wire';
 import { load } from '@/shared/storage';
 
-import { ROUND_MS, type Update } from '../engine';
-import { legalActions, type Action } from '../rules';
-import { Guest } from './guest';
-import { HostRoom, isSavedRoom, ROOM_KEY } from './host';
+import { ROUND_MS, type Update } from './engine';
+import { durakParty } from './party';
+import { legalActions, type Action } from './rules';
+
+const ROOM_KEY = roomKey('durak');
+const isSaved = isSavedRoom(durakParty);
+const newRoom = () => new HostRoom(durakParty, me);
 
 /** Two ends of a line that copies messages, as a real one would. */
 function pair(): [Wire, Wire] {
@@ -27,17 +32,17 @@ function pair(): [Wire, Wire] {
 }
 
 const me = { id: 'host', name: 'Bek' };
-function join(room: HostRoom, id: string, name: string) {
+function join(room: ReturnType<typeof newRoom>, id: string, name: string) {
   const [h, g] = pair();
   room.welcome(h);
-  return { guest: new Guest(g, { id, name }), wire: h, theirs: g };
+  return { guest: new Guest(durakParty, g, { id, name }), wire: h, theirs: g };
 }
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
 test('friends come into the lobby and everyone sees the names', () => {
-  const room = new HostRoom(me);
+  const room = newRoom();
   const anna = join(room, 'a', 'Anna').guest;
   const ali = join(room, 'b', 'Ali').guest;
   expect(room.names()).toEqual(['Bek', 'Anna', 'Ali']);
@@ -47,7 +52,7 @@ test('friends come into the lobby and everyone sees the names', () => {
 });
 
 test('names are tidied, and two people with one name can be told apart', () => {
-  const room = new HostRoom(me);
+  const room = newRoom();
   join(room, 'a', '  Anna  ');
   join(room, 'b', 'Anna');
   join(room, 'c', 'A very long name indeed');
@@ -56,14 +61,14 @@ test('names are tidied, and two people with one name can be told apart', () => {
 });
 
 test('five at most; a sixth is told it is full', () => {
-  const room = new HostRoom(me);
+  const room = newRoom();
   for (const id of 'abcd') join(room, id, id);
   expect(join(room, 'e', 'late').guest.stage).toBe('full');
   expect(room.names()).toHaveLength(5);
 });
 
 test('each phone gets its own cards and nobody else’s', () => {
-  const room = new HostRoom(me);
+  const room = newRoom();
   const sent: string[] = [];
   const [h, g] = pair();
   const send = h.send;
@@ -72,7 +77,7 @@ test('each phone gets its own cards and nobody else’s', () => {
     send(m);
   };
   room.welcome(h);
-  const anna = new Guest(g, { id: 'a', name: 'Anna' });
+  const anna = new Guest(durakParty, g, { id: 'a', name: 'Anna' });
   const ali = join(room, 'b', 'Ali').guest;
   room.start('easy');
   const { hands } = room.engine!.state;
@@ -83,7 +88,7 @@ test('each phone gets its own cards and nobody else’s', () => {
 });
 
 test('a whole game is played to the end across the lines, with a computer in the third seat', () => {
-  const room = new HostRoom(me);
+  const room = newRoom();
   const anna = join(room, 'a', 'Anna').guest;
   room.addComputer();
   room.start('medium');
@@ -109,7 +114,7 @@ test('a whole game is played to the end across the lines, with a computer in the
 });
 
 test('a friend cannot move for somebody else or play a card they do not have', () => {
-  const room = new HostRoom(me);
+  const room = newRoom();
   const anna = join(room, 'a', 'Anna');
   room.start('easy');
   const before = room.engine!.state;
@@ -123,7 +128,7 @@ test('a friend cannot move for somebody else or play a card they do not have', (
 });
 
 test('when a friend drops out the game waits; they come back to the same cards', () => {
-  const room = new HostRoom(me);
+  const room = newRoom();
   const anna = join(room, 'a', 'Anna');
   const ali = join(room, 'b', 'Ali').guest;
   room.start('easy');
@@ -146,7 +151,7 @@ test('when a friend drops out the game waits; they come back to the same cards',
 });
 
 test('a line that goes quiet and comes back needs no new scan', () => {
-  const room = new HostRoom(me);
+  const room = newRoom();
   const { wire } = join(room, 'a', 'Anna');
   room.start('easy');
   wire.onOnline(false);
@@ -156,7 +161,7 @@ test('a line that goes quiet and comes back needs no new scan', () => {
 });
 
 test('the computer can take over a missing seat, and the friend can take it back', () => {
-  const room = new HostRoom(me);
+  const room = newRoom();
   const anna = join(room, 'a', 'Anna');
   room.start('easy');
   anna.theirs.close();
@@ -173,21 +178,30 @@ test('the computer can take over a missing seat, and the friend can take it back
 });
 
 test('strangers cannot join a game that has begun', () => {
-  const room = new HostRoom(me);
+  const room = newRoom();
   join(room, 'a', 'Anna');
   room.start('easy');
   expect(join(room, 'z', 'Zed').guest.stage).toBe('full');
 });
 
+test('someone in a different game is told so', () => {
+  const room = newRoom();
+  const [h, g] = pair();
+  room.welcome(h);
+  const guest = new Guest({ ...durakParty, id: 'checkers' }, g, { id: 'a', name: 'Anna' });
+  expect(guest.stage).toBe('other');
+  expect(room.names()).toEqual(['Bek']);
+});
+
 test('in the lobby a friend who leaves is taken off the list', () => {
-  const room = new HostRoom(me);
+  const room = newRoom();
   const anna = join(room, 'a', 'Anna');
   anna.guest.leave();
   expect(room.names()).toEqual(['Bek']);
 });
 
 test('ending the game tells everyone', () => {
-  const room = new HostRoom(me);
+  const room = newRoom();
   const anna = join(room, 'a', 'Anna').guest;
   room.start('easy');
   room.end();
@@ -196,24 +210,24 @@ test('ending the game tells everyone', () => {
 
 test('a game is kept when the host’s phone closes, and friends join it again', async () => {
   jest.useRealTimers();
-  const room = new HostRoom(me);
+  const room = newRoom();
   join(room, 'a', 'Anna');
   room.start('hard');
   const { state } = room.engine!;
-  const saved = await load(ROOM_KEY, 1, isSavedRoom);
+  const saved = await load(ROOM_KEY, 1, isSaved);
   room.engine!.stop();
-  const again = HostRoom.resume(saved!, me);
+  const again = HostRoom.resume(durakParty, saved!, me);
   expect(again.missing()).toEqual(['Anna']);
   expect(again.engine!.state).toEqual(state);
   const back = join(again, 'a', 'Anna').guest;
   expect(back.source.current().view.hand).toEqual(state.hands[1]);
   expect(again.missing()).toEqual([]);
   again.end();
-  expect(await load(ROOM_KEY, 1, isSavedRoom)).toBeNull();
+  expect(await load(ROOM_KEY, 1, isSaved)).toBeNull();
 });
 
 test('damaged saved rooms are refused', () => {
   for (const bad of [null, {}, { state: {}, level: 'easy', players: [] }, { state: null, level: 'x', players: [1] }]) {
-    expect(isSavedRoom(bad)).toBe(false);
+    expect(isSaved(bad)).toBe(false);
   }
 });

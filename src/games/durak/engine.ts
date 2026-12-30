@@ -1,4 +1,6 @@
-import { chooseAction, type Level } from './ai';
+import type { Runner, RunnerSetup } from '@/shared/friends/party';
+
+import { chooseAction } from './ai';
 import { act, isOut, legalActions, outcome, viewOf, type Action, type State, type View } from './rules';
 
 export const ROUND_MS = 1300; // how long a finished round stays on the table
@@ -36,22 +38,15 @@ export function updateFor(seat: number, before: State, action: Action, after: St
 
 const sameMove = (a: Action, b: Action) => a.type === b.type && (!('card' in a) || !('card' in b) || a.card === b.card);
 
-type Setup = {
-  state: State;
-  level: Level;
-  isComputer(seat: number): boolean;
-  onMove(before: State, action: Action, after: State): void;
-};
-
 /** Runs one game: checks every move, plays for the computers and keeps the pace. */
-export class Engine {
+export class Engine implements Runner<State, Action> {
   state: State;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private closing = false;
   private paused = false;
   private running = false;
 
-  constructor(private readonly setup: Setup) {
+  constructor(private readonly setup: RunnerSetup<State, Action>) {
     this.state = setup.state;
   }
 
@@ -71,7 +66,6 @@ export class Engine {
     this.next();
   }
 
-  /** False when it is not that seat's turn or the move is not allowed. */
   play(seat: number, action: Action): boolean {
     const before = this.state;
     if (this.closing || this.paused || before.turn !== seat) return false;

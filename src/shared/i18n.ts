@@ -138,6 +138,9 @@ export const en = {
   scanAgain: 'Scan again',
   roomFull: 'This game is full or has already started.',
   roomOver: 'The game has ended.',
+  otherGame: 'The host is playing a different game. Open that one and join from there.',
+  randomSide: 'Random',
+  theirTurn: '{name} to move',
 };
 
 export type TextKey = keyof typeof en;
@@ -279,6 +282,9 @@ export const ru: Record<TextKey, string> = {
   scanAgain: 'Сканировать снова',
   roomFull: 'В игре нет мест, или она уже началась.',
   roomOver: 'Игра закончена.',
+  otherGame: 'Хозяин играет в другую игру. Откройте её и присоединитесь оттуда.',
+  randomSide: 'Случайно',
+  theirTurn: 'Ходит {name}',
 };
 
 export const uz: Record<TextKey, string> = {
@@ -418,6 +424,9 @@ export const uz: Record<TextKey, string> = {
   scanAgain: 'Yana skanerlash',
   roomFull: 'O‘yinda joy yo‘q yoki u boshlanib bo‘lgan.',
   roomOver: 'O‘yin tugadi.',
+  otherGame: 'Mezbon boshqa o‘yin o‘ynayapti. O‘sha o‘yinni ochib, shu yerdan qo‘shiling.',
+  randomSide: 'Tasodifiy',
+  theirTurn: '{name} yuradi',
 };
 
 const tables = { en, ru, uz };

@@ -1,13 +1,10 @@
-import type { Wire } from '@/shared/friends/wire';
-
-import type { Update } from '../engine';
-import type { Source } from '../Round';
-import { Changing, type Names, type Person, type ToGuest, type ToHost } from './messages';
+import { Changing, type Names, type PartyRules, type Person, type Source, type ToGuest, type ToHost } from './party';
+import type { Wire } from './wire';
 
 /** A friend's phone: it shows what the host sends and asks for moves. */
-export class Guest extends Changing {
+export class Guest<State, Action, Update> extends Changing {
   /** 'lost' when the line is gone and a new scan is needed; 'over' when the host has ended it. */
-  stage: 'lobby' | 'game' | 'lost' | 'full' | 'over' = 'lobby';
+  stage: 'lobby' | 'game' | 'lost' | 'full' | 'other' | 'over' = 'lobby';
   names: Names = [];
   missing: string[] = [];
   game = 0;
@@ -15,22 +12,26 @@ export class Guest extends Changing {
   private shows = new Set<(update: Update) => void>();
 
   constructor(
+    private readonly rules: PartyRules<State, Action, Update>,
     private readonly wire: Wire,
     me: Person,
   ) {
     super();
-    wire.onMessage = (message) => this.hear(message as ToGuest);
+    wire.onMessage = (message) => this.hear(message as ToGuest<Update>);
     wire.onOnline = (online) => {
-      if (this.stage === 'full' || this.stage === 'over') return;
+      if (this.isDone()) return;
       if (!online) this.stage = 'lost';
       else if (this.stage === 'lost') this.stage = this.update ? 'game' : 'lobby';
       this.changed();
     };
-    this.tell({ t: 'hello', id: me.id, name: me.name });
+    this.tell({ t: 'hello', id: me.id, name: me.name, plays: rules.id });
   }
 
-  readonly source: Source = {
-    current: () => ({ ...this.update!, by: null, closing: null }),
+  /** Nothing more will come from this host. */
+  isDone = () => this.stage === 'full' || this.stage === 'other' || this.stage === 'over';
+
+  readonly source: Source<Update, Action> = {
+    current: () => this.rules.atRest(this.update!),
     listen: (show) => {
       this.shows.add(show);
       return () => {
@@ -47,12 +48,12 @@ export class Guest extends Changing {
     this.changed();
   }
 
-  private tell(message: ToHost) {
+  private tell(message: ToHost<Action>) {
     this.wire.send(message);
   }
 
-  private hear(m: ToGuest) {
-    if (m.t === 'full' || m.t === 'over') {
+  private hear(m: ToGuest<Update>) {
+    if (m.t === 'full' || m.t === 'other' || m.t === 'over') {
       this.stage = m.t;
     } else {
       this.names = m.names;

@@ -1,41 +1,50 @@
-import type { Wire } from '@/shared/friends/wire';
 import { remove, save } from '@/shared/storage';
 
-import type { Level } from '../ai';
-import { Engine, still, updateFor, type Update } from '../engine';
-import type { Source } from '../Round';
-import { isState, newGame, outcome, type State } from '../rules';
-import { Changing, type Names, type Person, type ToGuest, type ToHost } from './messages';
+import {
+  Changing,
+  type Level,
+  type Names,
+  type PartyRules,
+  type Person,
+  type Runner,
+  type Source,
+  type ToGuest,
+  type ToHost,
+} from './party';
+import type { Wire } from './wire';
 
-export const ROOM_KEY = 'friends:durak';
-const ROOM_VERSION = 1;
-const MOST = 5;
+export const roomKey = (gameId: string) => `friends:${gameId}`;
+export const ROOM_VERSION = 1;
 const NAME_LENGTH = 12;
 
 type Kind = 'host' | 'friend' | 'computer';
 /** A friend whose seat the computer has taken over keeps their id, so they can come back. */
 type Player = Person & { kind: Kind; wire: Wire | null; online: boolean };
-export type SavedRoom = { state: State; level: Level; players: (Person & { kind: Kind })[] };
+export type SavedRoom<State> = { state: State; level: Level; players: (Person & { kind: Kind })[] };
 
-export function isSavedRoom(x: unknown): x is SavedRoom {
-  const r = x as SavedRoom | null;
-  return (
-    typeof r === 'object' &&
-    r !== null &&
-    isState(r.state) &&
-    ['easy', 'medium', 'hard'].includes(r.level) &&
-    Array.isArray(r.players) &&
-    r.players.length === r.state.hands.length &&
-    r.players.every(
-      (p) => typeof p?.id === 'string' && typeof p.name === 'string' && ['host', 'friend', 'computer'].includes(p.kind),
-    )
-  );
-}
+export const isSavedRoom =
+  <State>(game: Pick<PartyRules<State, never, unknown>, 'isState' | 'seats'>) =>
+  (x: unknown): x is SavedRoom<State> => {
+    const r = x as SavedRoom<State> | null;
+    return (
+      typeof r === 'object' &&
+      r !== null &&
+      game.isState(r.state) &&
+      ['easy', 'medium', 'hard'].includes(r.level) &&
+      Array.isArray(r.players) &&
+      r.players.length === game.seats(r.state) &&
+      r.players.every(
+        (p) => typeof p?.id === 'string' && typeof p.name === 'string' && ['host', 'friend', 'computer'].includes(p.kind),
+      )
+    );
+  };
 
 /** The phone that runs the game for everyone. The host is seat 0. */
-export class HostRoom extends Changing {
-  engine: Engine | null = null;
+export class HostRoom<State, Action, Update> extends Changing {
+  engine: Runner<State, Action> | null = null;
   level: Level = 'easy';
+  /** What the host picked in the lobby. */
+  choice: string;
   /** Counts games in this room; 0 is the lobby. */
   game = 0;
   /** False for a game picked up again, whose first hand is not dealt anew. */
@@ -43,13 +52,17 @@ export class HostRoom extends Changing {
   private players: Player[];
   private shows = new Set<(update: Update) => void>();
 
-  constructor(me: Person) {
+  constructor(
+    readonly rules: PartyRules<State, Action, Update>,
+    me: Person,
+  ) {
     super();
+    this.choice = rules.choice?.options[0].value ?? '';
     this.players = [{ ...me, name: me.name.trim().slice(0, NAME_LENGTH) || '?', kind: 'host', wire: null, online: true }];
   }
 
-  static resume(saved: SavedRoom, me: Person): HostRoom {
-    const room = new HostRoom(me);
+  static resume<S, A, U>(rules: PartyRules<S, A, U>, saved: SavedRoom<S>, me: Person): HostRoom<S, A, U> {
+    const room = new HostRoom(rules, me);
     room.players = saved.players.map((p) => ({ ...p, wire: null, online: p.kind !== 'friend' }));
     room.dealt = false;
     room.level = saved.level;
@@ -57,8 +70,8 @@ export class HostRoom extends Changing {
     return room;
   }
 
-  readonly source: Source = {
-    current: () => still(0, this.engine!.state),
+  readonly source: Source<Update, Action> = {
+    current: () => this.rules.still(0, this.engine!.state),
     listen: (show) => {
       this.shows.add(show);
       return () => {
@@ -81,16 +94,19 @@ export class HostRoom extends Changing {
   }
 
   hasComputer = () => this.players.some((p) => p.kind === 'computer');
-  isFull = () => this.players.length >= MOST;
+  isFull = () => this.players.length >= this.rules.most;
 
   /** Takes a new line; the other phone says who it is. */
   welcome(wire: Wire) {
     let player: Player | null = null;
     wire.onMessage = (message) => {
-      const m = message as ToHost | null;
+      const m = message as ToHost<Action> | null;
       if (typeof m !== 'object' || m === null) return;
-      if (m.t === 'hello' && !player && typeof m.id === 'string' && typeof m.name === 'string') player = this.seat(m, wire);
-      else if (m.t === 'act' && player?.wire === wire && m.game === this.game && m.action) this.engine?.play(this.players.indexOf(player), m.action);
+      if (m.t === 'hello' && !player && typeof m.id === 'string' && typeof m.name === 'string') {
+        if (m.plays === this.rules.id) player = this.seat(m, wire);
+        else wire.send({ t: 'other' } satisfies ToGuest<Update>);
+      } else if (m.t === 'act' && player?.wire === wire && m.game === this.game && m.action)
+        this.engine?.play(this.players.indexOf(player), m.action);
       else if (m.t === 'leave' && player?.wire === wire) this.gone(player);
     };
     wire.onOnline = (online) => {
@@ -112,18 +128,19 @@ export class HostRoom extends Changing {
   removePlayer(seat: number) {
     const player = this.players[seat];
     if (this.engine || seat === 0 || !player) return;
-    player.wire?.send({ t: 'over' } satisfies ToGuest);
+    player.wire?.send({ t: 'over' } satisfies ToGuest<Update>);
     this.gone(player);
   }
 
-  start(level: Level) {
+  start(level: Level, choice = this.choice) {
     this.level = level;
+    this.choice = choice;
     this.again();
   }
 
   again() {
     this.dealt = true;
-    this.play(newGame(this.players.length, Math.random));
+    this.play(this.rules.deal(this.players.length, this.choice, this.engine?.state ?? null));
   }
 
   /** Lets the computer play for someone who is missing. */
@@ -138,9 +155,9 @@ export class HostRoom extends Changing {
   end() {
     this.engine?.stop();
     this.engine = null;
-    void remove(ROOM_KEY);
+    void remove(roomKey(this.rules.id));
     for (const p of this.players) {
-      p.wire?.send({ t: 'over' } satisfies ToGuest);
+      p.wire?.send({ t: 'over' } satisfies ToGuest<Update>);
       p.wire?.close();
     }
     this.changed();
@@ -152,12 +169,12 @@ export class HostRoom extends Changing {
       const old = known.wire;
       Object.assign(known, { wire, online: true, kind: 'friend' });
       old?.close();
-      if (this.engine) this.sendGame(known, still(this.players.indexOf(known), this.engine.state));
+      if (this.engine) this.sendGame(known, this.rules.still(this.players.indexOf(known), this.engine.state));
       this.refresh();
       return known;
     }
     if (this.engine || this.isFull()) {
-      wire.send({ t: 'full' } satisfies ToGuest);
+      wire.send({ t: 'full' } satisfies ToGuest<Update>);
       return null;
     }
     const player: Player = { id: hello.id, name: this.freeName(hello.name), kind: 'friend', wire, online: true };
@@ -187,38 +204,46 @@ export class HostRoom extends Changing {
   private play(state: State) {
     this.engine?.stop();
     this.game++;
-    this.engine = new Engine({
+    const { rules } = this;
+    this.engine = rules.run({
       state,
       level: this.level,
       isComputer: (seat) => this.players[seat].kind === 'computer',
       onMove: (before, action, after) => {
         this.keep(after);
         this.players.forEach((p, seat) => {
-          if (seat > 0) this.sendGame(p, updateFor(seat, before, action, after));
+          if (seat > 0) this.sendGame(p, rules.updateFor(seat, before, action, after));
         });
-        this.shows.forEach((show) => show(updateFor(0, before, action, after)));
+        this.shows.forEach((show) => show(rules.updateFor(0, before, action, after)));
       },
     });
     this.keep(state);
-    this.players.forEach((p, seat) => seat > 0 && this.sendGame(p, still(seat, state)));
+    this.players.forEach((p, seat) => seat > 0 && this.sendGame(p, rules.still(seat, state)));
     this.engine.start();
     this.refresh();
   }
 
   private keep(state: State) {
-    if (outcome(state) !== null) return void remove(ROOM_KEY);
+    const key = roomKey(this.rules.id);
+    if (this.rules.isOver(state)) return void remove(key);
     const players = this.players.map(({ id, name, kind }) => ({ id, name, kind }));
-    void save(ROOM_KEY, ROOM_VERSION, { state, level: this.level, players } satisfies SavedRoom);
+    void save(key, ROOM_VERSION, { state, level: this.level, players } satisfies SavedRoom<State>);
   }
 
   private sendGame(player: Player, update: Update) {
-    player.wire?.send({ t: 'game', game: this.game, names: this.names(), missing: this.missing(), update } satisfies ToGuest);
+    player.wire?.send({
+      t: 'game',
+      game: this.game,
+      names: this.names(),
+      missing: this.missing(),
+      update,
+    } satisfies ToGuest<Update>);
   }
 
   private refresh() {
     const [names, missing] = [this.names(), this.missing()];
     this.engine?.setPaused(missing.length > 0);
-    const message: ToGuest = this.engine ? { t: 'people', names, missing } : { t: 'lobby', names };
+    const message: ToGuest<Update> = this.engine ? { t: 'people', names, missing } : { t: 'lobby', names };
     for (const p of this.players) p.wire?.send(message);
     this.changed();
   }

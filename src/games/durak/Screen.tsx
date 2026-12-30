@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { canConnect } from '@/shared/friends/connection';
+import { Friends, hasParty } from '@/shared/friends/Friends';
 import { HelpButton } from '@/shared/HelpButton';
 import { useText } from '@/shared/i18n';
 import { load, remove, save } from '@/shared/storage';
@@ -8,17 +9,19 @@ import { Button, Choice, Page } from '@/shared/ui';
 
 import { saveKey } from '../types';
 import type { Level } from './ai';
-import { Friends, hasParty } from './friends/Friends';
+import { durakParty } from './party';
 import { Play } from './Play';
+import { Round } from './Round';
 import { newGame } from './rules';
 import { GAME_ID, isSave, SAVE_VERSION, type Save } from './save';
 
+const PARTY = { ...durakParty, Board: Round };
 const KEY = saveKey(GAME_ID);
 
 export function Screen() {
   const t = useText();
   const [game, setGame] = useState<Save | null | 'loading'>('loading');
-  const [friends, setFriends] = useState(hasParty);
+  const [friends, setFriends] = useState(() => hasParty(GAME_ID));
   const [deal, setDeal] = useState(0); // tells one game from the next; 0 is a saved one
 
   useEffect(() => {
@@ -39,7 +42,7 @@ export function Screen() {
   return (
     <Page title={t('durak')} scroll={game === null && !friends} right={<HelpButton gameId={GAME_ID} />}>
       {friends ? (
-        <Friends onClose={() => setFriends(false)} />
+        <Friends game={PARTY} onClose={() => setFriends(false)} />
       ) : game === 'loading' ? null : game ? (
         <Play
           key={deal}

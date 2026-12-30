@@ -1,0 +1,103 @@
+import type { ComponentType, ReactNode } from 'react';
+
+import type { TextKey } from '@/shared/i18n';
+
+export type Level = 'easy' | 'medium' | 'hard';
+export type Person = { id: string; name: string };
+
+/** Names by seat; null is a computer player, which each phone names in its own language. */
+export type Names = (string | null)[];
+
+/** Where a board gets its moves from: a game on this phone, or one on a friend's. */
+export type Source<Update, Action> = {
+  current(): Update;
+  listen(show: (update: Update) => void): () => void;
+  act(action: Action): void;
+};
+
+/** What every game's board needs, whoever plays. */
+export type BoardProps<Update, Action> = {
+  source: Source<Update, Action>;
+  /** Everyone but this player, by seat. */
+  nameOf(seat: number): string;
+  /** A new game, not one picked up again. */
+  dealt: boolean;
+  /** The button at the bottom; it asks first during a game. */
+  quit: { label: string; question: string; confirm: string; run(): void };
+  /** At the end: another game, or null when the host decides about that. */
+  again: (() => void) | null;
+  exit: { label: string; run(): void };
+  /** Covers the game while it cannot go on. */
+  pause?: ReactNode;
+};
+
+/** Runs one game: checks every move, plays for the computers and keeps the pace. */
+export type Runner<State, Action> = {
+  readonly state: State;
+  start(): void;
+  stop(): void;
+  setPaused(paused: boolean): void;
+  /** False when it is not that seat's turn or the move is not allowed. */
+  play(seat: number, action: Action): boolean;
+};
+
+export type RunnerSetup<State, Action> = {
+  state: State;
+  level: Level;
+  isComputer(seat: number): boolean;
+  onMove(before: State, action: Action, after: State): void;
+};
+
+/** How a game is played by several people, each on their own phone. The host is seat 0. */
+export type PartyRules<State, Action, Update> = {
+  id: string;
+  most: number;
+  /** Whether computers may fill seats from the start; they can always stand in for someone missing. */
+  computers: boolean;
+  /** Something the host picks before the start. */
+  choice?: { label: TextKey; options: { value: string; label: TextKey }[] };
+  deal(players: number, choice: string, before: State | null): State;
+  isState(x: unknown): x is State;
+  seats(state: State): number;
+  isOver(state: State): boolean;
+  run(setup: RunnerSetup<State, Action>): Runner<State, Action>;
+  /** What a seat may see: a position as it stands, or after a move. */
+  still(seat: number, state: State): Update;
+  updateFor(seat: number, before: State, action: Action, after: State): Update;
+  /** The same update without the move that led to it. */
+  atRest(update: Update): Update;
+};
+
+export type PartyGame<State, Action, Update> = PartyRules<State, Action, Update> & { Board: ComponentType<BoardProps<Update, Action>> };
+
+export type ToGuest<Update> =
+  | { t: 'lobby'; names: Names }
+  | { t: 'game'; game: number; names: Names; missing: string[]; update: Update }
+  | { t: 'people'; names: Names; missing: string[] }
+  | { t: 'full' }
+  | { t: 'other' } // the host is playing a different game
+  | { t: 'over' };
+
+export type ToHost<Action> =
+  | { t: 'hello'; id: string; name: string; plays: string }
+  | { t: 'act'; game: number; action: Action }
+  | { t: 'leave' };
+
+/** Lets screens follow something that changes by itself. */
+export class Changing {
+  private watchers = new Set<() => void>();
+  private count = 0;
+
+  watch = (watcher: () => void) => {
+    this.watchers.add(watcher);
+    return () => {
+      this.watchers.delete(watcher);
+    };
+  };
+  version = () => this.count;
+
+  protected changed() {
+    this.count++;
+    this.watchers.forEach((w) => w());
+  }
+}
