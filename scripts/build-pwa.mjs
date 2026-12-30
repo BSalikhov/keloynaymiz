@@ -1,5 +1,5 @@
 // Builds dist/: the web app plus everything that makes it installable and offline.
-// Set BASE_URL (for example /game-box) when it will be hosted in a subfolder.
+// Set BASE_URL (for example /keloynaymiz) when it will be hosted in a subfolder.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ execFileSync('npx', ['expo', 'export', '-p', 'web'], { cwd: root, stdio: 'inheri
 const head = `
     <link rel="manifest" href="${base}/manifest.json" />
     <link rel="apple-touch-icon" href="${base}/icons/apple-180.png" />
-    <meta name="apple-mobile-web-app-title" content="Game Box" />
+    <meta name="apple-mobile-web-app-title" content="Keloynaymiz" />
     <meta name="theme-color" content="#E9EFE8" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0F1814" media="(prefers-color-scheme: dark)" />
     <style>

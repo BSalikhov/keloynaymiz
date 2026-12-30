@@ -27,7 +27,7 @@ const tap = async (page, ...squares) => {
   for (const sq of squares) await page.getByTestId(`cell-${sq}`).click();
 };
 const status = (page) => page.getByTestId('status').innerText();
-const store = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(`gamebox:${k}`)), key);
+const store = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(`keloynaymiz:${k}`)), key);
 const count = (label, side) => label.split(' ').find((p) => p.startsWith(side)).split(',').length;
 
 export default {

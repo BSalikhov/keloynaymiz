@@ -1,6 +1,6 @@
-# Game Box: design
+# Keloynaymiz: design
 
-"Game Box" is a working name. Items marked **(call)** are proposals made while
+Items marked **(call)** are proposals made while
 writing this up, not things you asked for. Change any of them.
 
 ## What it is and why
@@ -44,7 +44,7 @@ Internet play, accounts, ads, purchases, leaderboards, cloud backup.
 ### Home screen
 
     +---------------------------+
-    |  Game Box            [*]  |   [*] = settings
+    |  Keloynaymiz            [*]  |   [*] = settings
     |  +---------+ +---------+  |
     |  | 2048    | | Colors  |  |
     |  | Best    | | Level   |  |

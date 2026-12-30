@@ -1,8 +1,8 @@
-# Game Box
+# Keloynaymiz
 
 Casual games that work without internet. So far: Russian checkers.
 
-- Design: `docs/superpowers/specs/2026-12-30-game-box-design.md`
+- Design: `docs/superpowers/specs/2026-12-30-keloynaymiz-design.md`
 - Plans: `docs/superpowers/plans/`
 
 ## Run it
@@ -22,7 +22,7 @@ Casual games that work without internet. So far: Russian checkers.
     npm run build:pwa    # writes dist/
 
 Upload `dist/` to any static host that serves HTTPS. For a subfolder, such as
-`https://name.github.io/game-box/`, build with `BASE_URL=/game-box`. After the
+`https://name.github.io/keloynaymiz/`, build with `BASE_URL=/keloynaymiz`. After the
 first visit the app works offline; a new version starts at the next launch.
 
 ## Add a game

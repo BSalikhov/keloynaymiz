@@ -20,7 +20,7 @@ test('missing, other version, invalid data and broken JSON all load as null', as
   await save('k', 1, 'x');
   expect(await load('k', 1, isNum)).toBeNull();
   for (const raw of ['{oops', 'null', '7']) {
-    await AsyncStorage.setItem('gamebox:k', raw);
+    await AsyncStorage.setItem('keloynaymiz:k', raw);
     expect(await load('k', 1, isNum)).toBeNull();
   }
 });

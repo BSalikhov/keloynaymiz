@@ -3,7 +3,7 @@ import { useLocales } from 'expo-localization';
 import { useSettings, type Settings } from './settings';
 
 export const en = {
-  appName: 'Game Box',
+  appName: 'Keloynaymiz',
   back: 'Back',
   home: 'Home',
   resume: 'Resume',
@@ -26,7 +26,7 @@ export const en = {
   newGameAsk: 'Give up this game and start a new one?',
   startOver: 'Start over',
   keepPlaying: 'Keep playing',
-  installTitle: 'Keep Game Box on your phone',
+  installTitle: 'Keep Keloynaymiz on your phone',
   installText: 'Tap Share, then “Add to Home Screen”. You can then play without internet, and your games stay saved.',
   close: 'Close',
   checkers: 'Checkers',
@@ -60,7 +60,7 @@ export const en = {
 export type TextKey = keyof typeof en;
 
 export const ru: Record<TextKey, string> = {
-  appName: 'Game Box',
+  appName: 'Keloynaymiz',
   back: 'Назад',
   home: 'На главную',
   resume: 'Продолжить',
@@ -83,7 +83,7 @@ export const ru: Record<TextKey, string> = {
   newGameAsk: 'Закончить эту партию и начать новую?',
   startOver: 'Начать заново',
   keepPlaying: 'Играть дальше',
-  installTitle: 'Сохраните Game Box на телефоне',
+  installTitle: 'Сохраните Keloynaymiz на телефоне',
   installText:
     'Нажмите «Поделиться», затем «На экран „Домой“». Тогда можно играть без интернета, а партии не пропадут.',
   close: 'Закрыть',

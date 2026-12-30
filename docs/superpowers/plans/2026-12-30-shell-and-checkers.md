@@ -8,14 +8,14 @@
 
 **Tech Stack:** Expo SDK 58, TypeScript, Expo Router, Reanimated, Gesture Handler, AsyncStorage, Workbox, Jest (`jest-expo`), Playwright.
 
-**Spec:** `docs/superpowers/specs/2026-12-30-game-box-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-30-keloynaymiz-design.md`
 
 This is plan 1 of 4 for stage 1. 2048, color match and Durak each get their own plan, because each is tried on a real phone before the next starts.
 
 ## Global Constraints
 
 - Expo SDK 58. Install Expo-related packages with `npx expo install`, never a hand-picked version.
-- All commands run from `/home/user/game-box`.
+- All commands run from `/home/user/keloynaymiz`.
 - No accounts, ads, analytics or runtime network requests to other hosts.
 - Every visible string exists in English and Russian.
 - Light and dark themes and the language follow the phone unless set by hand.
@@ -83,7 +83,7 @@ isState(x: unknown): x is State
 
 - [ ] **Step 1: Scaffold**
 
-Run `git init -b main`. Create the project in the scratchpad with `npx create-expo-app@latest game-box --template default@sdk-58 --no-install`, then copy it here without its `.git`, keeping `docs/`. Delete the template's demo screens, components, hooks and `scripts/reset-project.js`. Leave one `src/app/index.tsx` showing "Game Box". Then run:
+Run `git init -b main`. Create the project in the scratchpad with `npx create-expo-app@latest keloynaymiz --template default@sdk-58 --no-install`, then copy it here without its `.git`, keeping `docs/`. Delete the template's demo screens, components, hooks and `scripts/reset-project.js`. Leave one `src/app/index.tsx` showing "Keloynaymiz". Then run:
 
 ```bash
 npm install
@@ -92,7 +92,7 @@ npx expo install jest-expo jest @types/jest -- --save-dev
 npm install --save-dev workbox-build
 ```
 
-Replace `app.json` with `app.config.ts`: name `Game Box`, slug and scheme `game-box`/`gamebox`, portrait, `userInterfaceStyle: 'automatic'`, `web.output: 'single'`, and `experiments.baseUrl` set from `process.env.BASE_URL ?? ''`. Add scripts `test` (`jest`) and `typecheck` (`tsc --noEmit`), and the `jest-expo` preset.
+Replace `app.json` with `app.config.ts`: name `Keloynaymiz`, slug and scheme `keloynaymiz`/`keloynaymiz`, portrait, `userInterfaceStyle: 'automatic'`, `web.output: 'single'`, and `experiments.baseUrl` set from `process.env.BASE_URL ?? ''`. Add scripts `test` (`jest`) and `typecheck` (`tsc --noEmit`), and the `jest-expo` preset.
 
 - [ ] **Step 2: Verify the scaffold**
 
@@ -161,7 +161,7 @@ test('missing, other version, invalid data and broken JSON all load as null', as
   expect(await load('none', 1, isNum)).toBeNull();
   await save('k', 1, 5);   expect(await load('k', 2, isNum)).toBeNull();
   await save('k', 1, 'x'); expect(await load('k', 1, isNum)).toBeNull();
-  await AsyncStorage.setItem('gamebox:k', '{oops'); expect(await load('k', 1, isNum)).toBeNull();
+  await AsyncStorage.setItem('keloynaymiz:k', '{oops'); expect(await load('k', 1, isNum)).toBeNull();
 });
 test('blocked storage does not throw', async () => {
   jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('full'));
@@ -185,7 +185,7 @@ test('parseSettings keeps good fields and defaults bad ones', () => {
 
 - [ ] **Step 2: Run to see them fail**: `npm test -- shared`. Expected: FAIL, modules not found.
 
-- [ ] **Step 3: Implement.** Keys are prefixed `gamebox:` and stored as `{ v, data }`. All writes and `recordStats` run through one promise queue. The provider renders nothing until settings have loaded, so the theme does not flash.
+- [ ] **Step 3: Implement.** Keys are prefixed `keloynaymiz:` and stored as `{ v, data }`. All writes and `recordStats` run through one promise queue. The provider renders nothing until settings have loaded, so the theme does not flash.
 
 - [ ] **Step 4: Run to see them pass**: `npm test -- shared && npm run typecheck`. Expected: PASS.
 
@@ -306,7 +306,7 @@ findGame(id: string): Game | undefined
   - Out of 20 games with alternating colors, hard beats easy at least 16 times and never loses more than 1.
   - Hard returns within 900 ms from the start and from an open king ending.
 - [ ] **Step 2: Implement the AI.** Alpha-beta search. Easy looks 1 move ahead and picks at random 30% of the time; medium looks 4 ahead; hard deepens until 600 ms. Captures are searched past the depth limit. Equal moves are chosen by `rng`. Run `npm test -- ai`; expected PASS. Commit `feat: add checkers computer player`.
-- [ ] **Step 3: Write the failing browser test**, seeding `gamebox:save:checkers` where a position is needed:
+- [ ] **Step 3: Write the failing browser test**, seeding `keloynaymiz:save:checkers` where a position is needed:
   - Setup offers the computer (three levels, either color) or a friend; the last choice is not required to start.
   - Against a friend: tapping c3 then d4 moves the piece and passes the turn. Tapping an illegal square does nothing.
   - When a capture is available, only pieces that must capture are highlighted. A two-step capture can be tapped square by square.
@@ -353,7 +353,7 @@ findGame(id: string): Game | undefined
 
 - [ ] **Step 4: Run to see them pass**: `npm test && npm run e2e && npm run typecheck`. Expected: PASS.
 
-- [ ] **Step 5: Check a subfolder build**: `BASE_URL=/game-box npm run build:pwa`. Expected: `dist/index.html`, the service worker fallback and script addresses all begin with `/game-box/`.
+- [ ] **Step 5: Check a subfolder build**: `BASE_URL=/keloynaymiz npm run build:pwa`. Expected: `dist/index.html`, the service worker fallback and script addresses all begin with `/keloynaymiz/`.
 
 - [ ] **Step 6: Commit** `feat: make the app installable and offline`
 
