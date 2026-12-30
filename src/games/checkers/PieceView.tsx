@@ -9,13 +9,13 @@ const LOOK = {
   b: { fill: '#23282B', rim: '#0B0D0E', ring: '#4A5357', crown: '#FFC93C' },
 };
 
-/** A checker that fills its parent. Kings carry a colored centre. */
+/** A checker that fills its parent. Kings have a colored centre with a diamond. */
 export function PieceView({ side, king }: { side: Side; king: boolean }) {
   const look = LOOK[side];
   return (
     <View style={[styles.disc, { backgroundColor: look.fill, borderColor: look.rim }]}>
-      <View style={[styles.ring, { borderColor: look.ring }]}>
-        {king && <View style={[styles.crown, { backgroundColor: look.crown }]} />}
+      <View style={[styles.ring, king ? { borderColor: look.crown, backgroundColor: look.crown } : { borderColor: look.ring }]}>
+        {king && <View style={[styles.crown, { backgroundColor: look.fill }]} />}
       </View>
     </View>
   );
@@ -24,5 +24,5 @@ export function PieceView({ side, king }: { side: Side; king: boolean }) {
 const styles = StyleSheet.create({
   disc: { position: 'absolute', inset: '10%', borderRadius: 999, borderWidth: 1, borderBottomWidth: 3, alignItems: 'center', justifyContent: 'center' },
   ring: { width: '66%', height: '66%', borderRadius: 999, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  crown: { width: '62%', height: '62%', borderRadius: 4, transform: [{ rotate: '45deg' }] },
+  crown: { width: '48%', height: '48%', borderRadius: 2, transform: [{ rotate: '45deg' }] },
 });

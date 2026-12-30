@@ -1,19 +1,7 @@
-import { applyMove, isState, legalMoves, newGame, result, type Move, type Piece, type Side, type State } from './rules';
+import { applyMove, isState, legalMoves, newGame, result, type Move, type State } from './rules';
+import { cellOf, pos } from './testing';
 
-const cellOf = (sq: string) => (8 - Number(sq[1])) * 8 + 'abcdefgh'.indexOf(sq[0]);
 const nameOf = (cell: number) => 'abcdefgh'[cell % 8] + (8 - Math.floor(cell / 8));
-
-function pos(turn: Side, white: string, black: string): State {
-  const pieces: Piece[] = [];
-  const add = (side: Side, list: string) => {
-    for (const s of list.split(' ').filter(Boolean)) {
-      pieces.push({ id: pieces.length, side, king: s[0] === 'K', cell: cellOf(s.replace('K', '')) });
-    }
-  };
-  add('w', white);
-  add('b', black);
-  return { pieces, turn, quiet: 0, seen: [] };
-}
 
 const show = (m: Move) =>
   nameOf(m.from) + m.path.map((c) => (m.captured.length ? ':' : '-') + nameOf(c)).join('');
