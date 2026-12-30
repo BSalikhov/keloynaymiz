@@ -111,7 +111,12 @@ Internet play, accounts, ads, purchases, leaderboards, cloud backup.
 - Passing on (переводной): before beating anything, the defender may add a card
   of the same rank; the next player, if holding enough cards, must then answer
   them all.
-- A person defending gets no hints about which cards fit.
+- A person defending gets no hints about which cards fit. The Pass spot appears
+  only when they hold a card of the same rank.
+- Cards are tapped or dragged: onto the table to attack, onto an attacking card
+  to beat it, onto the Pass spot to pass.
+- At the end a dialog names everyone who got away and the durak, and offers
+  another game with the same settings.
 
 ### Shared by all games
 

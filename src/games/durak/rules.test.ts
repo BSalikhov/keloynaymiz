@@ -141,6 +141,13 @@ describe('passing on', () => {
     expect(after.hands[2]).toEqual(expect.arrayContaining(cards('h6 d6 h7 d7 cQ cJ')));
   });
 
+  test('a beating card can be put on a chosen card', () => {
+    const s = play(deal(['h6 cA cK', 'd6 h9 dK', 's7 d7 cQ cJ'], DECK_LEFT), attack('h6'), passOn('d6'));
+    const t = act(s, { type: 'beat', card: card('s7'), on: card('d6') });
+    expect(t.table.map((p) => p.beat)).toEqual([null, card('s7')]);
+    expect(act(s, beat('s7')).table.map((p) => p.beat)).toEqual([card('s7'), null]);
+  });
+
   test('it can go round again, and with two players it comes back', () => {
     const three = play(deal(['h6 cA cK hA', 'd6 h9 dK', 'c6 d7 cQ cJ'], DECK_LEFT), attack('h6'), passOn('d6'), passOn('c6'));
     expect([three.attacker, three.defender]).toEqual([2, 0]);

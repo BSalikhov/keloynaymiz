@@ -16,6 +16,7 @@ const KEY = saveKey(GAME_ID);
 export function Screen() {
   const t = useText();
   const [game, setGame] = useState<Save | null | 'loading'>('loading');
+  const [deal, setDeal] = useState(0); // tells one game from the next; 0 is a saved one
 
   useEffect(() => {
     void load(KEY, SAVE_VERSION, isSave).then(setGame);
@@ -25,6 +26,7 @@ export function Screen() {
     const next = { state: newGame(opponents + 1, Math.random), level };
     void save(KEY, SAVE_VERSION, next);
     setGame(next);
+    setDeal((n) => n + 1);
   };
   const leave = () => {
     void remove(KEY);
@@ -33,7 +35,15 @@ export function Screen() {
 
   return (
     <Page title={t('durak')} scroll={game === null} right={<HelpButton gameId={GAME_ID} />}>
-      {game === 'loading' ? null : game ? <Play initial={game} onNewGame={leave} /> : <Setup onStart={start} />}
+      {game === 'loading' ? null : game ? (
+        <Play
+          key={deal}
+          initial={game}
+          dealt={deal > 0}
+          onNewGame={leave}
+          onAgain={() => start(game.state.hands.length - 1, game.level)}
+        />
+      ) : <Setup onStart={start} />}
     </Page>
   );
 }

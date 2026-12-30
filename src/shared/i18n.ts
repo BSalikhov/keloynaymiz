@@ -98,6 +98,10 @@ export const en = {
   wrongCard: 'That card does not work here',
   beatIt: 'Beat it',
   passOn: 'Pass it on',
+  won: 'Won',
+  you: 'You',
+  changeSetup: 'Change settings',
+  passWhich: 'Choose the card to pass',
 };
 
 export type TextKey = keyof typeof en;
@@ -199,6 +203,10 @@ export const ru: Record<TextKey, string> = {
   wrongCard: 'Эта карта не подходит',
   beatIt: 'Побить',
   passOn: 'Перевести',
+  won: 'Выиграли',
+  you: 'Вы',
+  changeSetup: 'Изменить настройки',
+  passWhich: 'Выберите карту для перевода',
 };
 
 export const uz: Record<TextKey, string> = {
@@ -298,6 +306,10 @@ export const uz: Record<TextKey, string> = {
   wrongCard: 'Bu karta to‘g‘ri kelmaydi',
   beatIt: 'Urish',
   passOn: 'O‘tkazish',
+  won: 'Yutdi',
+  you: 'Siz',
+  changeSetup: 'Sozlamani o‘zgartirish',
+  passWhich: 'O‘tkazish uchun kartani tanlang',
 };
 
 const tables = { en, ru, uz };

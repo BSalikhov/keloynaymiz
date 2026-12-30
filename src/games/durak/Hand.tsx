@@ -1,13 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 
 import { CARD_RATIO, cardId, CardView, useCardName } from './CardView';
 import { rankOf, suitOf, type Card } from './rules';
+import { middle, useSpots } from './spots';
 
 /** Card width, and how much of a covered card stays free to tap. */
 const ROOMY = { width: 86, share: 4.3, strip: 34 };
 const TIGHT = { width: 64, share: 5.4, strip: 26 }; // for a hand too big for two rows
 const LIFT = 8;
+const RISE = 18; // how far a touched card comes up
+const MOVE_MS = 240;
+const DEAL_GAP_MS = 70;
+const SPRING = { mass: 1, damping: 24, stiffness: 260 };
 
 /** Suits together with colours taking turns, trumps last, low to high. */
 function inOrder(hand: Card[], trump: number): Card[] {
@@ -16,11 +23,151 @@ function inOrder(hand: Card[], trump: number): Card[] {
   return [...hand].sort((a, b) => place(a) - place(b));
 }
 
-/** `playable` marks the cards that fit; null shows them all alike and lets any be tapped. */
-export function Hand(props: { hand: Card[]; trump: number; playable: Set<Card> | null; onPlay(card: Card): void }) {
-  const { hand, trump, playable, onPlay } = props;
+type Moves = {
+  onTap(card: Card): void;
+  /** While a card is dragged; coordinates are of the finger, in the window. */
+  onDrag(card: Card, x: number, y: number): void;
+  onDrop(card: Card, x: number, y: number): void;
+};
+
+function HandCard(props: {
+  card: Card;
+  x: number;
+  y: number;
+  width: number;
+  trump: boolean;
+  dim: boolean;
+  disabled: boolean;
+  canDrag: boolean;
+  raised: boolean;
+  /** Where a new card comes from, and how long it waits; null puts it straight in place. */
+  entrance: { from: string; delay: number } | null;
+  moves: Moves;
+}) {
+  const { card, width, trump, dim, disabled, canDrag, raised, entrance, moves } = props;
   const nameOf = useCardName();
+  const spots = useSpots();
+  const still = useReducedMotion();
+  const enters = entrance !== null && !still;
+  const [held, setHeld] = useState(false);
+  const x = useSharedValue(props.x);
+  const y = useSharedValue(props.y);
+  const seen = useSharedValue(enters ? 0 : 1);
+  const dx = useSharedValue(0);
+  const dy = useSharedValue(0);
+  const rise = useSharedValue(0);
+  const arriving = useRef(enters);
+  const dragged = useRef(false);
+
+  useEffect(() => {
+    const timing = { duration: still ? 0 : MOVE_MS, easing: Easing.out(Easing.cubic) };
+    if (!arriving.current || !entrance) {
+      x.set(withTiming(props.x, timing));
+      y.set(withTiming(props.y, timing));
+      return;
+    }
+    let current = true;
+    void Promise.all([spots.find(entrance.from), spots.find('hand')]).then(([from, hand]) => {
+      if (!current) return;
+      arriving.current = false;
+      seen.set(1);
+      if (!from || !hand) return;
+      const start = middle(from);
+      x.set(start.x - hand.x - width / 2);
+      y.set(start.y - hand.y - (width * CARD_RATIO) / 2);
+      x.set(withDelay(entrance.delay, withTiming(props.x, timing)));
+      y.set(withDelay(entrance.delay, withTiming(props.y, timing)));
+    });
+    return () => {
+      current = false;
+    };
+    // The entrance is used once, when the card first appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.x, props.y]);
+
+  useEffect(() => {
+    rise.set(raised ? withSpring(-RISE, SPRING) : withSpring(0, SPRING));
+  }, [raised, rise]);
+
+  const comeBack = () => {
+    setHeld(false);
+    dx.set(withSpring(0, SPRING));
+    dy.set(withSpring(0, SPRING));
+    if (!raised) rise.set(withSpring(0, SPRING));
+  };
+
+  const pan = usePanGesture({
+    enabled: canDrag,
+    runOnJS: true,
+    minDistance: 6,
+    onBegin: () => {
+      dragged.current = false;
+    },
+    onUpdate: (e) => {
+      if (!dragged.current) setHeld(true);
+      dragged.current = true;
+      dx.set(e.translationX);
+      dy.set(e.translationY);
+      moves.onDrag(card, e.absoluteX, e.absoluteY);
+    },
+    onFinalize: (e) => {
+      if (!dragged.current) return;
+      moves.onDrop(card, e.absoluteX, e.absoluteY);
+      // If the drop is good, the card is on the table before this shows.
+      setTimeout(comeBack, 60);
+    },
+  });
+
+  const position = useAnimatedStyle(() => ({
+    opacity: seen.get(),
+    transform: [
+      { translateX: x.get() + dx.get() },
+      { translateY: y.get() + dy.get() + rise.get() },
+      { rotate: `${Math.max(-12, Math.min(12, dx.get() / 12))}deg` },
+    ],
+  }));
+
+  return (
+    <GestureDetector gesture={pan} touchAction="none">
+      <Animated.View ref={spots.at(`card-${card}`)} style={[styles.card, { width, height: width * CARD_RATIO, zIndex: held ? 50 : 1 }, position]}>
+        <Pressable
+          testID={`card-${cardId(card)}`}
+          role="button"
+          aria-label={nameOf(card)}
+          disabled={disabled}
+          onPressIn={() => rise.set(withTiming(-RISE, { duration: 90 }))}
+          onPressOut={() => {
+            if (!raised) rise.set(withDelay(120, withSpring(0, SPRING)));
+          }}
+          onPress={() => {
+            if (dragged.current) dragged.current = false;
+            else moves.onTap(card);
+          }}>
+          <CardView card={card} width={width} trump={trump} dim={dim} />
+        </Pressable>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+/** `playable` marks the cards that fit; null shows them all alike and lets any be tapped. */
+export function Hand(
+  props: {
+    hand: Card[];
+    trump: number;
+    playable: Set<Card> | null;
+    canDrag: boolean;
+    raised: Card | null;
+    /** Deal the first hand from the deck too, rather than just showing it. */
+    dealFirst: boolean;
+    /** Cards just picked up from the table; other new cards come from the deck. */
+    pickedUp: Card[];
+  } & Moves,
+) {
+  const { hand, trump, playable, canDrag, raised, dealFirst, pickedUp, ...moves } = props;
+  const spots = useSpots();
   const [space, setSpace] = useState(0);
+  const [first] = useState(() => new Set(dealFirst ? [] : hand));
 
   const fit = (look: typeof ROOMY) => {
     const width = Math.min(look.width, space / look.share);
@@ -31,37 +178,39 @@ export function Hand(props: { hand: Card[]; trump: number; playable: Set<Card> |
   const { width, rowCount } = roomy.rowCount <= 2 ? roomy : fit(TIGHT);
   const height = width * CARD_RATIO;
   const inRow = Math.ceil(hand.length / rowCount);
-  const cards = inOrder(hand, trump);
-  const rows = Array.from({ length: rowCount }, (_, r) => cards.slice(r * inRow, (r + 1) * inRow));
   const rowStep = height * 0.52;
 
   return (
     <View
+      ref={spots.at('hand')}
       style={{ height: space ? height + LIFT + rowStep * (rowCount - 1) : 90 }}
       onLayout={(e) => setSpace(e.nativeEvent.layout.width)}>
       {space > 0 &&
-        rows.map((row, r) => {
-          const step = row.length > 1 ? Math.min(width + 4, (space - width) / (row.length - 1)) : 0;
-          const left = (space - (step * (row.length - 1) + width)) / 2;
-          return row.map((card, i) => {
-            const can = playable === null || playable.has(card);
-            const lifted = playable !== null && can;
-            return (
-              <Pressable
-                key={card}
-                testID={`card-${cardId(card)}`}
-                role="button"
-                aria-label={nameOf(card)}
-                disabled={!can}
-                onPress={() => onPlay(card)}
-                style={[styles.card, { left: left + i * step, top: r * rowStep + (lifted ? 0 : LIFT), width, height }]}>
-                <CardView card={card} width={width} trump={suitOf(card) === trump} dim={!can} />
-              </Pressable>
-            );
-          });
+        inOrder(hand, trump).map((card, i) => {
+          const row = Math.floor(i / inRow);
+          const count = Math.min(inRow, hand.length - row * inRow);
+          const step = count > 1 ? Math.min(width + 4, (space - width) / (count - 1)) : 0;
+          const left = (space - (step * (count - 1) + width)) / 2;
+          const can = playable === null || playable.has(card);
+          return (
+            <HandCard
+              key={card}
+              card={card}
+              x={left + (i % inRow) * step}
+              y={row * rowStep + (playable !== null && can ? 0 : LIFT)}
+              width={width}
+              trump={suitOf(card) === trump}
+              dim={!can}
+              disabled={!can}
+              canDrag={canDrag && can}
+              raised={raised === card}
+              entrance={first.has(card) ? null : { from: pickedUp.includes(card) ? 'hand' : 'deck', delay: pickedUp.includes(card) ? 0 : (i % 6) * DEAL_GAP_MS }}
+              moves={moves}
+            />
+          );
         })}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ card: { position: 'absolute' } });
+const styles = StyleSheet.create({ card: { position: 'absolute', left: 0, top: 0 } });

@@ -5,7 +5,7 @@ export type Card = number;
 export type Pair = { attack: Card; beat: Card | null };
 export type Action =
   | { type: 'attack'; card: Card }
-  | { type: 'beat'; card: Card }
+  | { type: 'beat'; card: Card; on?: Card } // `on`: which attacking card; by default the first it can beat
   | { type: 'passOn'; card: Card }
   | { type: 'take' }
   | { type: 'pass' };
@@ -195,8 +195,10 @@ export function act(s: State, action: Action): State {
       limit: Math.min(s.firstRound ? FIRST_LIMIT : HAND, next.hands[defender].length),
     };
   }
-  // It goes on the first card it can beat.
-  const target = s.table.findIndex((p) => p.beat === null && beats(card, p.attack, suitOf(s.trumpCard)));
+  const on = action.type === 'beat' ? action.on : undefined;
+  const target = s.table.findIndex(
+    (p) => p.beat === null && beats(card, p.attack, suitOf(s.trumpCard)) && (on === undefined || p.attack === on),
+  );
   next.table = s.table.map((p, i) => (i === target ? { ...p, beat: card } : p));
   if (next.table.some((p) => p.beat === null)) return next;
   return askRound({ ...next, passed: s.passed.map(() => false) });
