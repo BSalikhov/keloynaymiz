@@ -1,14 +1,5 @@
 import { allSwaps, swap, type State } from './rules';
 
-export function seeded(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /** Six colours laid out so that nothing lines up and no swap helps. */
 export const STUCK = Array.from({ length: 64 }, (_, i) => ((i % 8) + 2 * (i >> 3)) % 6);
 

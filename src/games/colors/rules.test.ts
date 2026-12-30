@@ -1,6 +1,8 @@
+import { seeded } from '@/shared/testing';
+
 import { LEVELS } from './levels';
 import { allSwaps, isState, matches, newLevel, outcome, reshuffle, swap } from './rules';
-import { at, greedy, put, seeded, STUCK } from './testing';
+import { at, greedy, put, STUCK } from './testing';
 
 const colorsOf = (s: { board: { color: number }[] }) => s.board.map((g) => g.color);
 

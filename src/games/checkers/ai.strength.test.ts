@@ -1,6 +1,8 @@
+import { seeded } from '@/shared/testing';
+
 import { chooseMove } from './ai';
 import { applyMove, newGame, result, type Side } from './rules';
-import { fastClock, seeded } from './testing';
+import { fastClock } from './testing';
 
 test('hard clearly beats easy', () => {
   const rng = seeded(3);

@@ -1,6 +1,8 @@
+import { seeded } from '@/shared/testing';
+
 import { LEVELS } from './levels';
 import { newLevel, outcome } from './rules';
-import { greedy, seeded } from './testing';
+import { greedy } from './testing';
 
 test('there are 30 levels, and they get harder', () => {
   expect(LEVELS).toHaveLength(30);
