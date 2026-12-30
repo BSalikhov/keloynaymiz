@@ -41,7 +41,9 @@ test('only the player whose turn it is may play, and only legal cards', () => {
 test('nothing can be played while a finished round is on show', () => {
   const { e } = engine(deal(['h6 cA', 'h9 dK', 'd8 c7'], ''), []);
   e.play(0, attack('h6'));
-  e.play(1, { type: 'beat', card: card('h9') }); // ends the round: nobody can throw in
+  e.play(1, { type: 'beat', card: card('h9') });
+  e.play(0, { type: 'pass' });
+  e.play(2, { type: 'pass' }); // ends the round
   expect(e.play(1, attack('dK'))).toBe(false);
   jest.advanceTimersByTime(ROUND_MS + 10);
   expect(e.play(1, attack('dK'))).toBe(true);
@@ -64,20 +66,41 @@ test('a paused game stands still and then goes on', () => {
 });
 
 test('an update shows a seat its own cards only, also at the end of a round', () => {
-  const before = act(deal(['h6 cA', 'h9 dK', 'd8 c7'], ''), attack('h6'));
-  const beat: Action = { type: 'beat', card: card('h9') };
-  const after = act(before, beat);
+  // Everything is beaten, and the last attacker says done.
+  const before = [attack('h6'), { type: 'beat', card: card('h9') } as Action, { type: 'pass' } as Action].reduce((s, a) => act(s, a), deal(['h6 cA', 'h9 dK', 'd8 c7'], ''));
+  const pass: Action = { type: 'pass' };
+  const after = act(before, pass);
   for (const seat of [0, 1, 2]) {
-    const u = updateFor(seat, before, beat, after, 1);
+    const u = updateFor(seat, before, pass, after, 2);
     expect(u.view).toEqual(viewOf(after, seat));
-    expect(u.by).toBe(1);
+    expect(u.by).toBe(2);
     expect(u.closing!.view.table).toEqual([{ attack: card('h6'), beat: card('h9') }]);
-    expect(u.closing!.view.hand).toEqual(seat === 1 ? [card('dK')] : before.hands[seat]);
+    expect(u.closing!.view.hand).toEqual(before.hands[seat]);
     expect(u.closing!.view.counts).toEqual([1, 1, 2]);
     const text = JSON.stringify(u);
     expect(text).not.toContain('"hands"');
     expect(text).not.toContain('"deck"');
   }
+});
+
+test('a person must say done; computers with nothing to add go on by themselves', () => {
+  const { e, moves } = engine(deal(['h6 cA', 'h9 dK', 'd8 c7', 's9 c8'], 's6 s7 s8'), [1, 2, 3]);
+  e.play(0, attack('h6'));
+  jest.advanceTimersByTime(60000);
+  expect(moves.map((m) => m.seat)).toEqual([0, 1]);
+  expect(e.state.turn).toBe(0);
+  e.play(0, { type: 'pass' });
+  jest.advanceTimersByTime(1000);
+  expect(e.state.table).toEqual([]);
+  e.stop();
+});
+
+test('people who attack second are waited for too', () => {
+  const { e } = engine(deal(['h6 cA', 'h9 dK', 'd8 c7'], 's6 s7 s8'), [0, 1]);
+  jest.advanceTimersByTime(60000);
+  expect(e.state.table.length).toBeGreaterThan(0);
+  expect(e.state.turn).toBe(2);
+  e.stop();
 });
 
 describe('throwing in while the defender thinks', () => {

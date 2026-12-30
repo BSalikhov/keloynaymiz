@@ -105,10 +105,12 @@ Internet play, accounts, ads, purchases, leaderboards, cloud backup.
   setting, shown for four or more players, lets everyone attack instead. They may
   throw in cards matching a rank on the table, also while the defender thinks.
 - The one who started the round throws in first. The others may join once the
-  starter taps Done, or has nothing that fits when all is beaten. Then all may
+  starter taps Done. Then all may
   throw in until the round ends. If the defender takes before that, the starter
   still goes first. After Done a player is asked again only if a new rank appears
   or the defender takes.
+- Nobody is skipped: a round ends only when every attacker still in the game has
+  tapped Done, also with nothing that fits. Computers do so by themselves.
 - At most 6 attack cards per round, but 5 until something has been beaten and put
   aside, and never more than the defender held when the round began.
 - Beaten cards lie face down at the right of the table. The person's cards step

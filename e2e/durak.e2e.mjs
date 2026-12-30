@@ -73,6 +73,10 @@ export default {
     const page = await open('/game/durak', {}, saved(['h6 cA', 'h9 dK']));
     await tap(page, 'h6');
     await until(() => table(page), (t) => t.includes('h9')); // the computer beats it
+    await until(() => page.getByTestId('status').innerText(), 'Nothing more to add. Tap Done');
+    await page.waitForTimeout(2500);
+    assert.deepEqual(await table(page), ['h6', 'h9']); // nothing fits, and still the game waits for me
+    await page.getByTestId('done').click();
     await until(() => table(page), (t) => t.join() === 'dK'); // and attacks in turn
     await page.getByTestId('take').click();
     assert.equal(await result(page), 'You are the durak!');
@@ -108,7 +112,7 @@ export default {
     const page = await open('/game/durak', {}, saved(['h6 d9 cA', 'h9 dK dQ'], { deck: 's6 c6 c7 c8 d6 d7 d8' }));
     await tap(page, 'h6');
     await page.getByTestId('done').waitFor();
-    await until(() => page.getByTestId('done').isEnabled(), true);
+    await until(() => page.getByTestId('status').innerText(), 'Throw in more, or tap Done');
     assert.ok(await page.getByTestId('card-cA').isDisabled());
     assert.ok(await page.getByTestId('card-d9').isEnabled());
     await tap(page, 'd9');
@@ -362,6 +366,17 @@ export default {
       const cut = await page.locator('[data-testid^=seat-]').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length);
       assert.equal(cut, 0);
     }
+  },
+
+  'the others wait until the one who attacked taps Done': async ({ open }) => {
+    // The computer in seat 2 could add d6 or d9; the person has nothing that fits.
+    const page = await open('/game/durak', {}, saved(['h6 cA cK', 'h9 dK dQ', 'd6 d9 c7'], { deck: 's6 c8 c10 cJ' }));
+    await tap(page, 'h6');
+    await until(() => page.getByTestId('status').innerText(), 'Nothing more to add. Tap Done');
+    await page.waitForTimeout(3500);
+    assert.deepEqual(await table(page), ['h6', 'h9']);
+    await page.getByTestId('done').click();
+    await until(() => table(page), (t) => t.length > 2);
   },
 
   'who may attack is chosen for four or more, and kept for the next game': async ({ open }) => {

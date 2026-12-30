@@ -189,6 +189,10 @@ export function Round(props: BoardProps<Update, Action>) {
     else fly({ type: 'passOn', card }, card);
   };
 
+  const attackers = throwersOf(view);
+  // All is answered; the round goes on once this attacker adds a card or says "done".
+  const asked = view.table.length > 0 && view.turn !== view.defender ? view.turn : null;
+
   const status = closing
     ? closing.taken
       ? closing.defender === me
@@ -197,6 +201,10 @@ export function Round(props: BoardProps<Update, Action>) {
       : t('beaten')
     : meOut
       ? t('youOut')
+      : !usesHand && asked !== null
+        ? canAct
+          ? t('tapDone')
+          : t('waitingFor').replace('{name}', nameOf(asked))
       : !usesHand
         ? `${nameOf(view.turn)} ${t(view.turn === view.defender ? 'defends' : 'attacks')}…`
         : defending
@@ -209,7 +217,6 @@ export function Round(props: BoardProps<Update, Action>) {
   const packed = view.counts.length > 5; // five opponents: smaller still, with room for two lines of name
   const crowded = view.counts.length > 3; // three opponents or more: names go under the counts
   const seatName = (seat: number) => (seat === me ? t('you') : nameOf(seat));
-  const attackers = throwersOf(view);
   // With six players no deck is left, so the trump card is one that somebody holds.
   const holder = view.counts.length === MOST_PLAYERS ? view.known.findIndex((cards) => cards.includes(view.trumpCard)) : -1;
 

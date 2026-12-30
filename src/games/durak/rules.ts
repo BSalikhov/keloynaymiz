@@ -127,14 +127,12 @@ function attackersOf(s: Pick<Shared, 'attacker' | 'defender' | 'neighbours'>, co
   return [...new Set(sides)].filter((seat) => seat !== s.defender).sort((a, b) => Number(b === s.attacker) - Number(a === s.attacker));
 }
 
-/** Whether the other attackers may throw in too: the starter is done, or has no cards to throw. */
-const isOpen = (s: Shared, counts: number[]) =>
-  s.open || counts[s.attacker] === 0 || (s.turn !== s.attacker && s.turn !== s.defender);
-
-/** The seats that may throw in at this point of the round, if they have a card for it. */
+/** The seats that may throw in at this point of the round: the starter alone until that one is done or out. */
 export function throwersOf(v: Pick<View, keyof Shared | 'counts' | 'deckCount'>): number[] {
   if (v.table.length === 0) return [v.attacker];
-  return attackersOf(v, v.counts, v.deckCount).filter((seat) => seat === v.attacker || isOpen(v, v.counts));
+  const all = attackersOf(v, v.counts, v.deckCount);
+  const waits = all.includes(v.attacker) && !v.open && (v.turn === v.attacker || v.turn === v.defender);
+  return waits ? [v.attacker] : all;
 }
 
 /** Cards of `hand` that may be thrown in now. */
@@ -170,20 +168,19 @@ export function legalActions(v: View): Action[] {
   }
   if (v.passed[v.me] || !throwersOf(v).includes(v.me)) return [];
   const list: Action[] = throwable(v, v.hand).map((card) => ({ type: 'attack', card }));
-  if (v.table.length === 0) return list;
-  // The starter may let the others in even with nothing to add.
-  const holdsUp = v.me === v.attacker && !v.open && v.table.length < v.limit && attackersOf(v, v.counts, v.deckCount).length > 1;
-  return list.length || holdsUp ? [...list, { type: 'pass' }] : [];
+  return v.table.length ? [...list, { type: 'pass' }] : list;
 }
 
-/** Finds whom the game waits for now, or ends the round. */
+/**
+ * Finds whom the game waits for now, or ends the round. Every attacker has to say "done", also with
+ * nothing that fits: nobody is skipped, so nobody wonders why the others went on.
+ */
 function settle(s: State): State {
   if (!s.taking && s.table.some((p) => p.beat === null)) return { ...s, turn: s.defender };
-  const [first, ...rest] = attackersOf(s, s.hands.map((h) => h.length), s.deck.length);
-  const willing = (seat: number | undefined) => seat !== undefined && !s.passed[seat] && throwable(s, s.hands[seat]).length > 0;
-  if (willing(first)) return { ...s, turn: first };
-  const other = rest.find(willing);
-  return other === undefined ? endRound(s) : { ...s, turn: other, open: true };
+  const attackers = attackersOf(s, s.hands.map((h) => h.length), s.deck.length);
+  const next = attackers.find((seat) => !s.passed[seat]);
+  if (next === undefined) return endRound(s);
+  return { ...s, turn: next, open: s.open || next !== s.attacker };
 }
 
 function endRound(s: State): State {

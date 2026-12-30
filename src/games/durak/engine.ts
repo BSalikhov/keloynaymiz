@@ -5,6 +5,7 @@ import { act, isOut, legalActions, outcome, viewOf, type Action, type State, typ
 
 export const ROUND_MS = 1300; // how long a finished round stays on the table
 const THINK_MS = 750;
+const DONE_MS = 250; // a computer with nothing to add says so at once
 const LINGER_MS = 1700; // a defending computer leaves a person this long to throw in more
 const EXTRA_MS = 1500; // between cards that computers throw in while a person thinks
 const BRIEF_MS = 60; // "hard" thinks no longer while a person is moving cards, or the screen would stick
@@ -101,7 +102,8 @@ export class Engine implements Runner<State, Action> {
     const personMoves = options.some((list, s) => isPerson(s) && list.length > 0);
     const personAdds = options.some((list, s) => isPerson(s) && list.some((a) => a.type === 'attack'));
     const watched = state.hands.some((_, s) => isPerson(s) && !isOut(state, s));
-    const wait = !watched ? FAST_MS : seat !== state.turn ? EXTRA_MS : seat === state.defender && personAdds ? LINGER_MS : THINK_MS;
+    const onlyDone = options[seat].length === 1 && options[seat][0].type === 'pass';
+    const wait = onlyDone ? DONE_MS : !watched ? FAST_MS : seat !== state.turn ? EXTRA_MS : seat === state.defender && personAdds ? LINGER_MS : THINK_MS;
     this.timer = setTimeout(
       () => this.play(seat, chooseAction(viewOf(state, seat), setup.level, Math.random, Date.now, personMoves ? BRIEF_MS : undefined)),
       wait,

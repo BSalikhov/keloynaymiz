@@ -9,7 +9,7 @@ Last updated: 2026-12-30
 - 2048
 - Color match, 30 levels
 - Durak for 2-6, against computers or people on separate phones. Attackers throw in while the defender thinks, the
-  starter goes first, only the defender's neighbours attack (or everyone, a match setting), and passing on can be
+  starter goes first (the others wait for "Done"; no person is ever skipped), only the defender's neighbours attack (or everyone, a match setting), and passing on can be
   switched off
 - Playing with friends without internet, connected by scanning QR codes. Tried on real phones over a hotspot (Durak).
 
