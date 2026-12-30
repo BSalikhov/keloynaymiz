@@ -55,6 +55,12 @@ export const en = {
   draw: 'Draw',
   whiteWon: 'White won',
   blackWon: 'Black won',
+  title2048: '2048',
+  help2048: 'Swipe to slide all the tiles. When two tiles with the same number meet, they join into one. A new tile appears after every move.\n\nTry to make a 2048 tile, then keep going for a higher score. The game ends when the board is full and nothing can join.\n\nUndo takes back your last move, but only one step.',
+  score: 'Score',
+  undo: 'Undo',
+  won2048: 'You made 2048!',
+  noMoves: 'No moves left',
 };
 
 export type TextKey = keyof typeof en;
@@ -113,6 +119,12 @@ export const ru: Record<TextKey, string> = {
   draw: 'Ничья',
   whiteWon: 'Белые победили',
   blackWon: 'Чёрные победили',
+  title2048: '2048',
+  help2048: 'Смахивайте, чтобы сдвинуть все плитки. Когда встречаются две плитки с одинаковым числом, они соединяются в одну. После каждого хода появляется новая плитка.\n\nСоберите плитку 2048, а потом играйте дальше ради рекорда. Игра заканчивается, когда поле заполнено и соединить нечего.\n\n«Отменить» возвращает последний ход, но только один.',
+  score: 'Счёт',
+  undo: 'Отменить',
+  won2048: 'Вы собрали 2048!',
+  noMoves: 'Ходов больше нет',
 };
 
 export const uz: Record<TextKey, string> = {
@@ -169,6 +181,12 @@ export const uz: Record<TextKey, string> = {
   draw: 'Durang',
   whiteWon: 'Oqlar yutdi',
   blackWon: 'Qoralar yutdi',
+  title2048: '2048',
+  help2048: 'Barcha plitkalarni surish uchun ekranda barmog‘ingizni suring. Bir xil sonli ikki plitka uchrashsa, bittaga qo‘shiladi. Har yurishdan keyin yangi plitka paydo bo‘ladi.\n\n2048 plitkasini yig‘ing, keyin rekord uchun davom eting. Maydon to‘lib, qo‘shiladigan plitka qolmasa, o‘yin tugaydi.\n\n“Qaytarish” faqat oxirgi yurishni bekor qiladi.',
+  score: 'Hisob',
+  undo: 'Qaytarish',
+  won2048: '2048 ni yig‘dingiz!',
+  noMoves: 'Yurish qolmadi',
 };
 
 const tables = { en, ru, uz };

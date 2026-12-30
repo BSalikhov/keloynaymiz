@@ -57,16 +57,17 @@ export function IconButton(props: { testID: string; label: string; symbol: strin
   );
 }
 
-export function Button(props: { testID: string; label: string; onPress(): void; quiet?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Button(props: { testID: string; label: string; onPress(): void; quiet?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
   return (
     <Pressable
       testID={props.testID}
       role="button"
+      disabled={props.disabled}
       onPress={props.onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: props.quiet ? colors.surface : colors.accent, opacity: pressed ? 0.7 : 1 },
+        { backgroundColor: props.quiet ? colors.surface : colors.accent, opacity: props.disabled ? 0.4 : pressed ? 0.7 : 1 },
         props.style,
       ]}>
       <Text style={[styles.buttonText, { color: props.quiet ? colors.text : colors.onAccent }]}>{props.label}</Text>

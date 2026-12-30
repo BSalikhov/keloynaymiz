@@ -8,8 +8,8 @@ export default {
   'home shows only the games that exist': async ({ open }) => {
     const page = await open();
     await page.getByTestId('tile-checkers').waitFor();
-    assert.equal(await page.locator('[data-testid^=tile-]').count(), 1);
-    assert.equal(await page.getByTestId('resume-checkers').count(), 0);
+    assert.equal(await page.locator('[data-testid^=tile-]').count(), 2);
+    assert.equal(await page.locator('[data-testid^=resume-]').count(), 0);
   },
 
   'language can be set and is remembered': async ({ open }) => {

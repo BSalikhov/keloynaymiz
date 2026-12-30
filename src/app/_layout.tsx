@@ -21,7 +21,10 @@ function Screens() {
   return (
     <>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }}>
+        {/* A swipe in a game is a move, not a way back. */}
+        <Stack.Screen name="game/[id]" options={{ gestureEnabled: false }} />
+      </Stack>
     </>
   );
 }
