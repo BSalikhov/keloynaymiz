@@ -6,8 +6,8 @@ import type { Wire } from './wire';
 // Friends far away: a small server (server/) passes the messages on.
 // What the texts mean: docs/superpowers/specs/2026-12-30-online-friends-design.md
 
-/** Empty until the server is up; the app then does not offer it. */
-const SERVER = process.env.EXPO_PUBLIC_ONLINE_SERVER ?? '';
+/** Without an address the app does not offer this. Tests use a server on this computer. */
+const SERVER = process.env.EXPO_PUBLIC_ONLINE_SERVER ?? 'wss://zerikma.salikhovvv.workers.dev';
 export const canPlayOnline = () => SERVER !== '' && typeof WebSocket !== 'undefined';
 
 /** The public half of the key that signs notifications. */

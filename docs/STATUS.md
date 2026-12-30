@@ -14,15 +14,13 @@ Last updated: 2026-12-30
   starter goes first (the others wait for "Done"; no person is ever skipped), only the defender's neighbours attack (or everyone, a match setting), and passing on can be
   switched off. Cards in 3D that turn over, lean and cast shadows
 - Playing with friends without internet, connected by scanning QR codes. Tried on real phones over a hotspot (Durak).
+- Playing Durak and checkers over the internet with friends, by link or code, with a notification that calls back whoever
+  closes the app during a game. The game server runs on the owner's free Cloudflare account and is updated by each push to
+  `main` (README, "Put the server online"). Design: `docs/superpowers/specs/2026-12-30-online-friends-design.md`
 
 ## Under way
 
-- Playing Durak and checkers over the internet with friends, by link or code, with a notification that calls back whoever
-  closes the app during a game. Built and tested on one computer, in the
-  published app but hidden. To finish: the owner creates a free Cloudflare account and connects the repository (README,
-  "Put the server online"); then put the address into `src/shared/friends/online.ts`, publish, and try it on real phones,
-  also on mobile internet. Real notifications could not be tested here: check them on an Android phone and on an iPhone with
-  the app on the home screen. Design: `docs/superpowers/specs/2026-12-30-online-friends-design.md`
+- Nothing
 
 ## Next: the owner decides
 
@@ -47,6 +45,9 @@ Last updated: 2026-12-30
 - Durak: do the new rules (starter first, both after "Done") play as expected on real phones?
 - Color match: do the new sounds please? They were made and measured, but nobody has listened to them yet.
 - Color match: does it run smoothly on real phones, and are the levels still neither too easy nor too hard?
+- Internet play: does it work on real phones, also on mobile internet and after a visit to Telegram?
+- Internet play: does the notification come, on Android and on an iPhone with the app on the home screen? Real
+  notifications could not be tested.
 - Does the Uzbek read naturally?
 - Do sounds work on an iPhone? It could not be tested.
 - Does checkers with a friend work on real phones?
