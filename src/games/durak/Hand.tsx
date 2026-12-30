@@ -4,7 +4,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { CARD_RATIO, cardId, CardView, useCardName } from './CardView';
 import { rankOf, suitOf, type Card } from './rules';
 
-const MIN_STRIP = 26; // how much of a covered card stays free to tap
+/** Card width, and how much of a covered card stays free to tap. */
+const ROOMY = { width: 86, share: 4.3, strip: 34 };
+const TIGHT = { width: 64, share: 5.4, strip: 26 }; // for a hand too big for two rows
 const LIFT = 8;
 
 /** Suits together with colours taking turns, trumps last, low to high. */
@@ -14,15 +16,20 @@ function inOrder(hand: Card[], trump: number): Card[] {
   return [...hand].sort((a, b) => place(a) - place(b));
 }
 
-export function Hand(props: { hand: Card[]; trump: number; playable: Set<Card>; myTurn: boolean; onPlay(card: Card): void }) {
-  const { hand, trump, playable, myTurn, onPlay } = props;
+/** `playable` marks the cards that fit; null shows them all alike and lets any be tapped. */
+export function Hand(props: { hand: Card[]; trump: number; playable: Set<Card> | null; onPlay(card: Card): void }) {
+  const { hand, trump, playable, onPlay } = props;
   const nameOf = useCardName();
   const [space, setSpace] = useState(0);
 
-  const width = Math.min(64, space / 5.4);
+  const fit = (look: typeof ROOMY) => {
+    const width = Math.min(look.width, space / look.share);
+    const perRow = Math.max(1, Math.floor((space - width) / look.strip) + 1);
+    return { width, rowCount: Math.max(1, Math.ceil(hand.length / perRow)) };
+  };
+  const roomy = fit(ROOMY);
+  const { width, rowCount } = roomy.rowCount <= 2 ? roomy : fit(TIGHT);
   const height = width * CARD_RATIO;
-  const perRow = Math.max(1, Math.floor((space - width) / MIN_STRIP) + 1);
-  const rowCount = Math.max(1, Math.ceil(hand.length / perRow));
   const inRow = Math.ceil(hand.length / rowCount);
   const cards = inOrder(hand, trump);
   const rows = Array.from({ length: rowCount }, (_, r) => cards.slice(r * inRow, (r + 1) * inRow));
@@ -37,7 +44,8 @@ export function Hand(props: { hand: Card[]; trump: number; playable: Set<Card>; 
           const step = row.length > 1 ? Math.min(width + 4, (space - width) / (row.length - 1)) : 0;
           const left = (space - (step * (row.length - 1) + width)) / 2;
           return row.map((card, i) => {
-            const can = playable.has(card);
+            const can = playable === null || playable.has(card);
+            const lifted = playable !== null && can;
             return (
               <Pressable
                 key={card}
@@ -46,8 +54,8 @@ export function Hand(props: { hand: Card[]; trump: number; playable: Set<Card>; 
                 aria-label={nameOf(card)}
                 disabled={!can}
                 onPress={() => onPlay(card)}
-                style={[styles.card, { left: left + i * step, top: r * rowStep + (can ? 0 : LIFT), width, height }]}>
-                <CardView card={card} width={width} trump={suitOf(card) === trump} dim={myTurn && !can} />
+                style={[styles.card, { left: left + i * step, top: r * rowStep + (lifted ? 0 : LIFT), width, height }]}>
+                <CardView card={card} width={width} trump={suitOf(card) === trump} dim={!can} />
               </Pressable>
             );
           });

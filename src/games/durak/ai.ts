@@ -15,11 +15,14 @@ function sensible(v: View): Action {
   const trump = suitOf(v.trumpCard);
   const legal = legalActions(v);
   const cost = (a: Action) => ('card' in a ? worth(a.card, trump) : Infinity);
+  // Passing on an ordinary card costs little and moves the trouble along.
+  const onward = legal.filter((a) => a.type === 'passOn' && cost(a) < 9);
+  if (onward.length) return onward[0];
   const cheapest = legal.reduce((a, b) => (cost(b) < cost(a) ? b : a));
   if (!('card' in cheapest)) return cheapest;
   const price = cost(cheapest);
 
-  if (cheapest.type === 'beat') {
+  if (cheapest.type === 'beat' || cheapest.type === 'passOn') {
     // Early on, a good trump is worth more than a few cards picked up.
     const dear = v.deckCount > 4 && price >= 12 && v.table.length < 3;
     return dear ? { type: 'take' } : cheapest;

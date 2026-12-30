@@ -79,13 +79,12 @@ export const en = {
   gem4: 'Purple diamond',
   gem5: 'White hexagon',
   durak: 'Durak',
-  durakHelp: 'The goal is to get rid of all your cards. The last player holding cards is the durak, the fool.\n\nOne player attacks the next with a card. The defender beats it with a higher card of the same suit, or with any trump. A trump can only be beaten by a higher trump. The trump suit is shown by the card under the deck.\n\nThe others may throw in more cards, but only of ranks already on the table: up to six in a round, five in the first, and never more than the defender holds.\n\nIf everything is beaten, the cards go away and the defender attacks next. A defender who cannot or will not beat a card takes them all and misses a turn.\n\nAfter each round everyone draws up to six cards while the deck lasts. The computer players see only their own cards and those already played.',
+  durakHelp: 'The goal is to get rid of all your cards. The last player holding cards is the durak, the fool.\n\nOne player attacks the next with a card. The defender beats it with a higher card of the same suit, or with any trump. A trump can only be beaten by a higher trump. The trump suit is shown by the card under the deck.\n\nBefore beating anything, the defender may add a card of the same rank and pass the whole attack on to the next player, if that player holds enough cards.\n\nThe others may throw in more cards, but only of ranks already on the table: up to six in a round, five in the first, and never more than the defender holds.\n\nIf everything is beaten, the cards go away and the defender attacks next. A defender who cannot or will not beat a card takes them all and misses a turn.\n\nAfter each round everyone draws up to six cards while the deck lasts. The computer players see only their own cards and those already played.',
   opponents: 'Opponents',
   trump: 'Trump',
   take: 'Take',
   done: 'Done',
   youAttack: 'Your attack: choose a card',
-  youDefend: 'Beat the card, or take',
   youThrow: 'Throw in more, or tap Done',
   youAdd: 'They are taking. Add more, or tap Done',
   attacks: 'attacks',
@@ -96,6 +95,9 @@ export const en = {
   youOut: 'You are out! The others play on',
   outNow: 'Out',
   youDurak: 'You are the durak!',
+  wrongCard: 'That card does not work here',
+  beatIt: 'Beat it',
+  passOn: 'Pass it on',
 };
 
 export type TextKey = keyof typeof en;
@@ -178,13 +180,12 @@ export const ru: Record<TextKey, string> = {
   gem4: 'Фиолетовый ромб',
   gem5: 'Белый шестиугольник',
   durak: 'Дурак',
-  durakHelp: 'Цель — избавиться от всех карт. Кто последним остался с картами, тот дурак.\n\nОдин игрок ходит картой под следующего. Тот отбивается старшей картой той же масти или любым козырем. Козырь можно побить только старшим козырем. Козырную масть показывает карта под колодой.\n\nОстальные могут подкидывать карты, но только того достоинства, что уже есть на столе: до шести за кон, в первом — до пяти, и не больше, чем карт у отбивающегося.\n\nЕсли всё отбито, карты уходят в отбой, и следующим ходит тот, кто отбивался. Кто не может или не хочет отбиваться, забирает все карты и пропускает ход.\n\nПосле кона все добирают до шести карт, пока есть колода. Компьютер видит только свои карты и те, что уже сыграны.',
+  durakHelp: 'Цель — избавиться от всех карт. Кто последним остался с картами, тот дурак.\n\nОдин игрок ходит картой под следующего. Тот отбивается старшей картой той же масти или любым козырем. Козырь можно побить только старшим козырем. Козырную масть показывает карта под колодой.\n\nПока ничего не побито, отбивающийся может положить карту того же достоинства и перевести всю атаку на следующего игрока, если у того хватает карт.\n\nОстальные могут подкидывать карты, но только того достоинства, что уже есть на столе: до шести за кон, в первом — до пяти, и не больше, чем карт у отбивающегося.\n\nЕсли всё отбито, карты уходят в отбой, и следующим ходит тот, кто отбивался. Кто не может или не хочет отбиваться, забирает все карты и пропускает ход.\n\nПосле кона все добирают до шести карт, пока есть колода. Компьютер видит только свои карты и те, что уже сыграны.',
   opponents: 'Соперники',
   trump: 'Козырь',
   take: 'Беру',
   done: 'Готово',
   youAttack: 'Ваш ход: выберите карту',
-  youDefend: 'Отбейтесь или возьмите',
   youThrow: 'Подкиньте ещё или нажмите «Готово»',
   youAdd: 'Соперник берёт. Подкиньте или нажмите «Готово»',
   attacks: 'ходит',
@@ -195,6 +196,9 @@ export const ru: Record<TextKey, string> = {
   youOut: 'Вы вышли! Остальные доигрывают',
   outNow: 'Вышел',
   youDurak: 'Вы дурак!',
+  wrongCard: 'Эта карта не подходит',
+  beatIt: 'Побить',
+  passOn: 'Перевести',
 };
 
 export const uz: Record<TextKey, string> = {
@@ -275,13 +279,12 @@ export const uz: Record<TextKey, string> = {
   gem4: 'Binafsha romb',
   gem5: 'Oq oltiburchak',
   durak: 'Durak',
-  durakHelp: 'Maqsad — barcha kartalardan qutulish. Oxirida qo‘lida karta qolgan o‘yinchi durak bo‘ladi.\n\nBir o‘yinchi keyingisiga karta bilan hujum qiladi. U shu turdagi kattaroq karta yoki istalgan kozir bilan qaytaradi. Kozirni faqat kattaroq kozir uradi. Kozir turini koloda ostidagi karta ko‘rsatadi.\n\nBoshqalar ham karta tashlashi mumkin, lekin faqat stolda bor qiymatdagilarni: bir davrada oltitagacha, birinchisida beshtagacha va himoyachidagi kartalardan ko‘p emas.\n\nHammasi qaytarilsa, kartalar o‘yindan chiqadi va himoyachi keyingi hujumni boshlaydi. Qaytara olmagan yoki istamagan o‘yinchi hamma kartani oladi va navbatini o‘tkazib yuboradi.\n\nHar davradan keyin koloda tugaguncha hamma oltitagacha karta oladi. Kompyuter faqat o‘z kartalarini va o‘ynalganlarini ko‘radi.',
+  durakHelp: 'Maqsad — barcha kartalardan qutulish. Oxirida qo‘lida karta qolgan o‘yinchi durak bo‘ladi.\n\nBir o‘yinchi keyingisiga karta bilan hujum qiladi. U shu turdagi kattaroq karta yoki istalgan kozir bilan qaytaradi. Kozirni faqat kattaroq kozir uradi. Kozir turini koloda ostidagi karta ko‘rsatadi.\n\nHali hech narsa urilmagan bo‘lsa, himoyachi shu qiymatdagi karta qo‘yib, butun hujumni keyingi o‘yinchiga o‘tkazishi mumkin, agar unda karta yetarli bo‘lsa.\n\nBoshqalar ham karta tashlashi mumkin, lekin faqat stolda bor qiymatdagilarni: bir davrada oltitagacha, birinchisida beshtagacha va himoyachidagi kartalardan ko‘p emas.\n\nHammasi qaytarilsa, kartalar o‘yindan chiqadi va himoyachi keyingi hujumni boshlaydi. Qaytara olmagan yoki istamagan o‘yinchi hamma kartani oladi va navbatini o‘tkazib yuboradi.\n\nHar davradan keyin koloda tugaguncha hamma oltitagacha karta oladi. Kompyuter faqat o‘z kartalarini va o‘ynalganlarini ko‘radi.',
   opponents: 'Raqiblar',
   trump: 'Kozir',
   take: 'Olaman',
   done: 'Bo‘ldi',
   youAttack: 'Sizning hujumingiz: karta tanlang',
-  youDefend: 'Qaytaring yoki oling',
   youThrow: 'Yana tashlang yoki “Bo‘ldi”ni bosing',
   youAdd: 'Raqib olmoqda. Yana tashlang yoki “Bo‘ldi”ni bosing',
   attacks: 'hujumda',
@@ -292,6 +295,9 @@ export const uz: Record<TextKey, string> = {
   youOut: 'Siz chiqdingiz! Qolganlar davom etmoqda',
   outNow: 'Chiqdi',
   youDurak: 'Siz duraksiz!',
+  wrongCard: 'Bu karta to‘g‘ri kelmaydi',
+  beatIt: 'Urish',
+  passOn: 'O‘tkazish',
 };
 
 const tables = { en, ru, uz };

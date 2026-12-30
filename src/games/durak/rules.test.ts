@@ -5,6 +5,7 @@ import { card, cards, deal } from './testing';
 
 const attack = (name: string): Action => ({ type: 'attack', card: card(name) });
 const beat = (name: string): Action => ({ type: 'beat', card: card(name) });
+const passOn = (name: string): Action => ({ type: 'passOn', card: card(name) });
 const TAKE: Action = { type: 'take' };
 const PASS: Action = { type: 'pass' };
 
@@ -112,6 +113,72 @@ describe('throwing in', () => {
     const six = play(deal(['h6 c6', 'h7 d8', 'cA cK cQ cJ c10 c9 c8'], ''), attack('h6'), beat('h7'), PASS);
     expect(six.attacker).toBe(1);
     expect(six.limit).toBe(6);
+  });
+});
+
+describe('passing on', () => {
+  const DECK_LEFT = 's6 c7 c8 d10 dJ dA';
+
+  test('a card of the same rank moves the attack to the next player', () => {
+    const s = play(deal(['h6 cA cK', 'd6 h9 dK', 'h7 d7 cQ cJ'], DECK_LEFT), attack('h6'));
+    expect(legal(s)).toContainEqual(passOn('d6'));
+    const t = play(s, passOn('d6'));
+    expect([t.attacker, t.defender, t.turn]).toEqual([1, 2, 2]);
+    expect(t.table).toEqual([{ attack: card('h6'), beat: null }, { attack: card('d6'), beat: null }]);
+    expect(t.hands[1]).toEqual(cards('h9 dK'));
+  });
+
+  test('the new defender beats the cards one by one, or takes them all', () => {
+    const s = play(deal(['h6 cA cK', 'd6 h9 dK', 'h7 d7 cQ cJ'], DECK_LEFT), attack('h6'), passOn('d6'));
+    // d7 only beats d6, so it goes there although h6 comes first.
+    const t = play(s, beat('d7'));
+    expect(t.turn).toBe(2);
+    expect(t.table[1].beat).toBe(card('d7'));
+    expect(legal(t)).toEqual(expect.arrayContaining([beat('h7'), TAKE]));
+    expect(play(t, beat('h7')).table.every((p) => p.beat !== null)).toBe(true);
+    const taken = play(s, TAKE);
+    const after = taken.table.length ? play(taken, PASS) : taken;
+    expect(after.hands[2]).toEqual(expect.arrayContaining(cards('h6 d6 h7 d7 cQ cJ')));
+  });
+
+  test('it can go round again, and with two players it comes back', () => {
+    const three = play(deal(['h6 cA cK hA', 'd6 h9 dK', 'c6 d7 cQ cJ'], DECK_LEFT), attack('h6'), passOn('d6'), passOn('c6'));
+    expect([three.attacker, three.defender]).toEqual([2, 0]);
+    const two = play(deal(['h6 cA cK', 'd6 h9 dK'], DECK_LEFT), attack('h6'), passOn('d6'));
+    expect([two.attacker, two.defender, two.turn]).toEqual([1, 0, 0]);
+  });
+
+  test('not after a card has been beaten', () => {
+    const s = play(deal(['h6 d6 cA', 'c6 h9 dK dQ', 'd7 cQ'], DECK_LEFT), attack('h6'), beat('h9'), attack('d6'));
+    expect(legal(s).some((a) => a.type === 'passOn')).toBe(false);
+  });
+
+  test('not to somebody with too few cards', () => {
+    const s = play(deal(['h6 cA', 'd6 h9 dK', 'd7'], ''), attack('h6'));
+    expect(legal(s).some((a) => a.type === 'passOn')).toBe(false);
+  });
+
+  test('players who are out are skipped, and the limit follows the new defender', () => {
+    const s = play(deal(['h6 cA cK', 'd6 h9 dK', '', 'h7 d7 cQ'], ''), attack('h6'), passOn('d6'));
+    expect(s.defender).toBe(3);
+    expect(s.limit).toBe(3);
+  });
+
+  test('a trump of the same rank can beat or pass on', () => {
+    const s = play(deal(['h7 cA cK', 's7 h9 dK', 'd7 cQ cJ'], DECK_LEFT), attack('h7'));
+    expect(legal(s)).toEqual(expect.arrayContaining([beat('s7'), passOn('s7')]));
+  });
+
+  test('not when nobody else has cards left', () => {
+    const s = play(deal(['h6', 'd6 h9'], ''), attack('h6'));
+    expect(legal(s).some((a) => a.type === 'passOn')).toBe(false);
+  });
+
+  test('passing on the last card can win', () => {
+    const s = play(deal(['h6 cA', 'd6'], ''), attack('h6'));
+    expect(legal(s).some((a) => a.type === 'passOn')).toBe(false); // seat 0 has only one card left
+    const t = play(deal(['h6 cA cK', 'd6'], ''), attack('h6'), passOn('d6'), TAKE);
+    expect(outcome(t)).toBe(0);
   });
 });
 

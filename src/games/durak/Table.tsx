@@ -32,32 +32,28 @@ export function Table(props: { table: Pair[]; trumpCard: Card; deckCount: number
   const [area, setArea] = useState({ width: 0, height: 0 });
   const trump = suitOf(trumpCard);
 
-  // Three pairs across and two down; the beating card sits a little lower and to the right.
-  const across = area.width / 3 - 8;
-  const down = area.height / 2 - 6;
-  const width = Math.max(24, Math.min(60, across / 1.32, down / (CARD_RATIO + 0.2)));
+  // Up to three pairs across and two down; the beating card sits a little lower and to the right.
+  const across = area.width / Math.max(2, Math.min(3, table.length)) - 8;
+  const down = area.height / (table.length > 3 ? 2 : 1) - 6;
+  const width = Math.max(24, Math.min(86, across / 1.32, down / (CARD_RATIO + 0.2)));
   const pairSize = { width: width * 1.32, height: width * (CARD_RATIO + 0.2) };
 
   return (
     <View style={styles.row}>
       <View testID="trump" role="img" aria-label={`${t('trump')}: ${nameOf(trumpCard)}`} style={styles.deck}>
         {deckCount > 0 ? (
-          <View style={styles.pile}>
-            <View style={styles.under}>
-              <CardView card={trumpCard} width={40} trump />
-            </View>
-            {deckCount > 1 && (
-              <View style={styles.over}>
-                <CardBack width={40} />
-              </View>
-            )}
+          <View testID="trump-card">
+            <CardView card={trumpCard} width={58} trump />
           </View>
         ) : (
-          <Suit suit={trump} size={34} color={trump === 0 || trump === 3 ? colors.text : undefined} />
+          <Suit suit={trump} size={44} color={trump === 0 || trump === 3 ? colors.text : undefined} />
         )}
-        <Text testID="deck-count" style={{ color: colors.text, fontFamily: display, fontSize: 14 }}>
-          {deckCount}
-        </Text>
+        <View style={styles.pile}>
+          {deckCount > 1 && <CardBack width={16} />}
+          <Text testID="deck-count" style={{ color: colors.text, fontFamily: display, fontSize: 15 }}>
+            {deckCount}
+          </Text>
+        </View>
       </View>
       <View style={styles.area} onLayout={(e) => setArea(e.nativeEvent.layout)}>
         {area.width > 0 &&
@@ -78,10 +74,8 @@ export function Table(props: { table: Pair[]; trumpCard: Card; deckCount: number
 
 const styles = StyleSheet.create({
   row: { flex: 1, minHeight: 0, flexDirection: 'row', gap: 8 },
-  deck: { width: 58, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  pile: { width: 58, height: 76 },
-  under: { position: 'absolute', left: 9, top: 18, transform: [{ rotate: '90deg' }] },
-  over: { position: 'absolute', left: 0, top: 4 },
+  deck: { width: 58, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  pile: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   area: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 6 },
   pair: { position: 'relative' },
 });

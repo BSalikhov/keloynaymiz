@@ -1,9 +1,14 @@
-// Throw-in Durak, 36 cards, 2-4 seats. A card is suit * 9 + rank; rank 0 is a six, 8 an ace.
+// Durak with throwing in and passing on, 36 cards, 2-4 seats. A card is suit * 9 + rank; rank 0 is a six, 8 an ace.
 import type { Rng } from '@/shared/rng';
 
 export type Card = number;
 export type Pair = { attack: Card; beat: Card | null };
-export type Action = { type: 'attack'; card: Card } | { type: 'beat'; card: Card } | { type: 'take' } | { type: 'pass' };
+export type Action =
+  | { type: 'attack'; card: Card }
+  | { type: 'beat'; card: Card }
+  | { type: 'passOn'; card: Card }
+  | { type: 'take' }
+  | { type: 'pass' };
 
 type Shared = {
   trumpCard: Card;
@@ -46,11 +51,14 @@ export const beats = (card: Card, over: Card, trump: number) =>
 export const isOut = (s: Pick<State, 'hands' | 'deck'>, seat: number) => s.deck.length === 0 && s.hands[seat].length === 0;
 
 /** The next seat clockwise that is still in, not counting `from`. */
-function nextIn(s: Pick<State, 'hands' | 'deck'>, from: number): number {
-  const n = s.hands.length;
-  for (let i = 1; i < n; i++) if (!isOut(s, (from + i) % n)) return (from + i) % n;
+function nextWithCards(counts: number[], deckCount: number, from: number): number {
+  const n = counts.length;
+  for (let i = 1; i < n; i++) if (deckCount > 0 || counts[(from + i) % n] > 0) return (from + i) % n;
   return from;
 }
+
+const nextIn = (s: Pick<State, 'hands' | 'deck'>, from: number) =>
+  nextWithCards(s.hands.map((h) => h.length), s.deck.length, from);
 
 export function newGame(players: number, rng: Rng): State {
   const cards = Array.from({ length: 36 }, (_, i) => i);
@@ -95,12 +103,25 @@ function throwable(s: Pick<Shared, 'table' | 'limit'>, hand: Card[]): Card[] {
   return hand.filter((c) => ranks.has(rankOf(c)));
 }
 
+/** Cards with which the defender may pass the whole attack on: the same rank, before anything is beaten. */
+function passable(v: View): Card[] {
+  const next = nextWithCards(v.counts, v.deckCount, v.me);
+  const most = Math.min(v.firstRound ? FIRST_LIMIT : HAND, v.counts[next]);
+  if (next === v.me || v.table.some((p) => p.beat !== null) || v.table.length + 1 > most) return [];
+  return v.hand.filter((c) => rankOf(c) === rankOf(v.table[0].attack));
+}
+
 export function legalActions(v: View): Action[] {
   if (v.turn !== v.me || (v.deckCount === 0 && v.counts.filter((n) => n > 0).length < 2 && v.table.length === 0)) return [];
   if (v.me === v.defender) {
-    const open = v.table.find((p) => p.beat === null)!;
     const trump = suitOf(v.trumpCard);
-    return [...v.hand.filter((c) => beats(c, open.attack, trump)).map((card) => ({ type: 'beat' as const, card })), { type: 'take' }];
+    const open = v.table.filter((p) => p.beat === null);
+    const beating = v.hand.filter((c) => open.some((p) => beats(c, p.attack, trump)));
+    return [
+      ...beating.map((card) => ({ type: 'beat' as const, card })),
+      ...passable(v).map((card) => ({ type: 'passOn' as const, card })),
+      { type: 'take' },
+    ];
   }
   const list: Action[] = throwable(v, v.hand).map((card) => ({ type: 'attack', card }));
   return v.table.length ? [...list, { type: 'pass' }] : list;
@@ -163,7 +184,21 @@ export function act(s: State, action: Action): State {
     next.table = [...s.table, { attack: card, beat: null }];
     return s.taking ? askRound(next) : { ...next, turn: s.defender };
   }
-  next.table = s.table.map((p) => (p.beat === null ? { ...p, beat: card } : p));
+  if (action.type === 'passOn') {
+    const defender = nextIn(next, turn);
+    return {
+      ...next,
+      table: [...s.table, { attack: card, beat: null }],
+      attacker: turn,
+      defender,
+      turn: defender,
+      limit: Math.min(s.firstRound ? FIRST_LIMIT : HAND, next.hands[defender].length),
+    };
+  }
+  // It goes on the first card it can beat.
+  const target = s.table.findIndex((p) => p.beat === null && beats(card, p.attack, suitOf(s.trumpCard)));
+  next.table = s.table.map((p, i) => (i === target ? { ...p, beat: card } : p));
+  if (next.table.some((p) => p.beat === null)) return next;
   return askRound({ ...next, passed: s.passed.map(() => false) });
 }
 

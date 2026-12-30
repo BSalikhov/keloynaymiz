@@ -11,13 +11,14 @@ import { saveKey } from '../types';
 import { chooseAction } from './ai';
 import { CardBack } from './CardView';
 import { Hand } from './Hand';
-import { act, legalActions, outcome, suitOf, viewOf, type Action, type State, type View as Seen } from './rules';
+import { act, legalActions, outcome, suitOf, viewOf, type Action, type Card, type State, type View as Seen } from './rules';
 import { GAME_ID, ME, SAVE_VERSION, type Save } from './save';
 import { Table } from './Table';
 
 const KEY = saveKey(GAME_ID);
 const THINK_MS = 750;
 const FAST_MS = 350; // once the person is out
+const WRONG_MS = 1500;
 const ROUND_MS = 1300; // how long a finished round stays on the table
 
 /** What was on the table when a round ended, before the hands were filled up again. */
@@ -33,6 +34,8 @@ export function Play({ initial, onNewGame }: { initial: Save; onNewGame(): void 
   const [closing, setClosing] = useState<Closing | null>(null);
   const [mine, setMine] = useState(false); // whether the newest card on the table is the person's
   const [asking, setAsking] = useState(false);
+  const [either, setEither] = useState<Card | null>(null); // a trump that could beat or be passed on
+  const [wrong, setWrong] = useState(0); // counts wrong cards; back to 0 once the message has been read
   // The game itself: taps can come faster than React draws.
   const live = useRef<{ state: State; closing: boolean }>({ state: initial.state, closing: false });
 
@@ -43,6 +46,8 @@ export function Play({ initial, onNewGame }: { initial: Save; onNewGame(): void 
     live.current = { state: next, closing: ended !== null };
     setState(next);
     setMine(before.turn === ME);
+    setEither(null);
+    setWrong(0);
     if (ended) {
       const seen = viewOf(before, ME);
       const played = 'card' in action ? action.card : null;
@@ -96,6 +101,12 @@ export function Play({ initial, onNewGame }: { initial: Save; onNewGame(): void 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, closing]);
 
+  useEffect(() => {
+    if (!wrong) return;
+    const timer = setTimeout(() => setWrong(0), WRONG_MS);
+    return () => clearTimeout(timer);
+  }, [wrong]);
+
   const person = (action: Action) => {
     const { state: now, closing: showing } = live.current;
     if (showing || asking || now.turn !== ME) return;
@@ -105,8 +116,17 @@ export function Play({ initial, onNewGame }: { initial: Save; onNewGame(): void 
 
   const view = closing?.view ?? viewOf(state, ME);
   const legal = myTurn ? legalActions(view) : [];
-  const playable = new Set(legal.flatMap((a) => ('card' in a ? [a.card] : [])));
   const defending = view.defender === ME;
+  // A defender works out alone what fits, so then every card looks the same and can be tapped.
+  const playable = myTurn && !defending ? new Set(legal.flatMap((a) => ('card' in a ? [a.card] : []))) : null;
+
+  const tapCard = (card: Card) => {
+    if (!myTurn || asking) return;
+    const fitting = legal.filter((a) => 'card' in a && a.card === card);
+    setEither(fitting.length > 1 ? card : null);
+    if (fitting.length === 1) person(fitting[0]);
+    else if (!fitting.length) setWrong((n) => n + 1);
+  };
   const nameOf = (seat: number) => `${t('computer')} ${seat}`;
 
   const status = closing
@@ -120,7 +140,7 @@ export function Play({ initial, onNewGame }: { initial: Save; onNewGame(): void 
       : !myTurn
         ? `${nameOf(state.turn)} ${t(state.turn === state.defender ? 'defends' : 'attacks')}…`
         : defending
-          ? t('youDefend')
+          ? t(wrong ? 'wrongCard' : 'yourTurn')
           : view.table.length === 0
             ? t('youAttack')
             : t(view.taking ? 'youAdd' : 'youThrow');
@@ -171,8 +191,7 @@ export function Play({ initial, onNewGame }: { initial: Save; onNewGame(): void 
         hand={view.hand}
         trump={suitOf(view.trumpCard)}
         playable={playable}
-        myTurn={myTurn}
-        onPlay={(card) => person({ type: defending ? 'beat' : 'attack', card })}
+        onPlay={tapCard}
       />
 
       {asking && !over ? (
@@ -182,6 +201,11 @@ export function Play({ initial, onNewGame }: { initial: Save; onNewGame(): void 
             <Button quiet testID="cancel-new" label={t('keepPlaying')} onPress={() => setAsking(false)} style={styles.half} />
             <Button testID="confirm-new" label={t('startOver')} onPress={onNewGame} style={styles.half} />
           </View>
+        </View>
+      ) : either !== null && myTurn ? (
+        <View style={styles.row}>
+          <Button testID="beat-it" label={t('beatIt')} onPress={() => person({ type: 'beat', card: either })} style={styles.half} />
+          <Button testID="pass-on" label={t('passOn')} onPress={() => person({ type: 'passOn', card: either })} style={styles.half} />
         </View>
       ) : (
         <View style={styles.row}>

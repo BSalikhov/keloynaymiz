@@ -53,6 +53,11 @@ test.each(['medium', 'hard'] as Level[])('%s beats cheaply and keeps its trumps'
   expect(chooseAction(viewOf(s, 1), level, seeded(2), fastClock())).toEqual({ type: 'beat', card: card('h7') });
 });
 
+test('medium passes a low card on', () => {
+  const s = act(deal(['h6 c9 cJ dQ', 'd6 hA cA dK', 'd8 d9 d10 hJ'], 's6 c6 c7 c8 d7 h7'), { type: 'attack', card: card('h6') });
+  expect(chooseAction(viewOf(s, 1), 'medium', seeded(2))).toEqual({ type: 'passOn', card: card('d6') });
+});
+
 test('hard finds the win when only two are left and the deck is empty', () => {
   // Leading the ace, which cannot be beaten, then the six wins; leading the six loses.
   const s = deal(['hA h6', 'h7 d8'], '');

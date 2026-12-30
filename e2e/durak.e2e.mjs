@@ -97,14 +97,60 @@ export default {
     await until(() => table(page), (t) => t.includes('d9'));
   },
 
-  'defending: only cards that beat can be played': async ({ open }) => {
+  'defending gives no hints, and a wrong card does nothing': async ({ open }) => {
     const page = await open('/game/durak', {}, saved(['h9 h7 dA s7 sK', 'cA cK cQ'], { table: [['h8']], attacker: 1, defender: 0, limit: 5 }));
     await page.getByTestId('take').waitFor();
-    const can = [];
-    for (const name of await hand(page)) if (await page.getByTestId(`card-${name}`).isEnabled()) can.push(name);
-    assert.deepEqual(can.sort(), ['h9', 's7', 'sK']);
+    const looks = await page.locator('[data-testid^=card-]').evaluateAll((els) =>
+      els.map((el) => [el.getBoundingClientRect().y, el.getAttribute('aria-disabled'), getComputedStyle(el.firstElementChild).backgroundColor].join()));
+    assert.equal(new Set(looks).size, 1, looks.join(' | '));
+    assert.equal(await page.getByTestId('status').innerText(), 'Your move');
+    await tap(page, 'dA');
+    await until(() => page.getByTestId('status').innerText(), 'That card does not work here');
+    assert.equal((await hand(page)).length, 5);
+    await until(() => page.getByTestId('status').innerText(), 'Your move');
     await tap(page, 's7');
     await until(() => table(page), (t) => t.includes('s7') || t.length === 0);
+  },
+
+  'a card of the same rank passes the attack on': async ({ open }) => {
+    const page = await open('/game/durak', {}, saved(['d8 h7 dA', 'cA cK cQ', 'c6 c7 c9 d9'], { deck: 's6 sQ', table: [['h8']], attacker: 2, defender: 0, limit: 3 }));
+    await tap(page, 'd8');
+    const { state } = (await until(() => store(page, 'save:durak'), (s) => s.data.state.table.length === 2)).data;
+    assert.deepEqual([state.attacker, state.defender], [0, 1]);
+  },
+
+  'a trump of the same rank asks: beat or pass on': async ({ open }) => {
+    const start = saved(['s8 h7 dA', 'cA cK cQ', 'c6 c7 c9 d9'], { deck: 's6 sQ', table: [['h8']], attacker: 2, defender: 0, limit: 3 });
+    const page = await open('/game/durak', {}, start);
+    await tap(page, 's8');
+    await page.getByTestId('pass-on').click();
+    await until(() => store(page, 'save:durak'), (s) => s.data.state.defender === 1);
+    const other = await open('/game/durak', {}, start);
+    await tap(other, 's8');
+    await other.getByTestId('beat-it').click();
+    await until(() => table(other), (t) => t.includes('s8'));
+    assert.equal((await store(other, 'save:durak')).data.state.table[0]?.beat ?? card('s8'), card('s8'));
+    const third = await open('/game/durak', {}, start);
+    await tap(third, 's8');
+    await tap(third, 'dA'); // choosing another card drops the question
+    await until(() => third.getByTestId('pass-on').count(), 0);
+  },
+
+  'the whole trump card can be seen beside the deck': async ({ open }) => {
+    const page = await open('/game/durak', {}, saved(['h6 cA', 'h9 dK'], { deck: 's9 c7 c8' }));
+    const hidden = await page.getByTestId('trump-card').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const points = [0.1, 0.5, 0.9].flatMap((x) => [0.1, 0.5, 0.9].map((y) => [r.x + r.width * x, r.y + r.height * y]));
+      return r.width < 44 || !points.every(([x, y]) => el.contains(document.elementFromPoint(x, y)));
+    });
+    assert.equal(hidden, false);
+  },
+
+  'cards are big enough': async ({ open }) => {
+    const page = await open('/game/durak', {}, saved(['h6 h7 h8 h9 h10 hJ', 'c6 c7 c8 c9 c10 cJ']));
+    assert.ok((await page.getByTestId('card-h6').boundingBox()).width >= 80);
+    const small = await open('/game/durak', { viewport: { width: 320, height: 568 } }, saved(['h6 h7 h8 h9 h10 hJ', 'c6 c7 c8 c9 c10 cJ']));
+    assert.ok((await small.getByTestId('card-h6').boundingBox()).width >= 64);
   },
 
   'fast taps play one card only': async ({ open }) => {
@@ -134,7 +180,7 @@ export default {
     const missed = await page.locator('[data-testid^=card-]').evaluateAll((els) =>
       els.filter((el) => {
         const r = el.getBoundingClientRect();
-        const strips = [6, 12, 18].map((dx) => document.elementFromPoint(r.x + dx, r.y + 10));
+        const strips = [5, 11, 17].map((dx) => document.elementFromPoint(r.x + dx, r.y + 10));
         return r.x < 0 || r.right > innerWidth || r.bottom > innerHeight || !strips.every((hit) => el.contains(hit));
       }).map((el) => el.dataset.testid));
     assert.equal((await hand(page)).length, 24);

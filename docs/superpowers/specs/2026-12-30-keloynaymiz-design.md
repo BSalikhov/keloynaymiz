@@ -108,7 +108,10 @@ Internet play, accounts, ads, purchases, leaderboards, cloud backup.
 - With the deck empty, the last player holding cards is the durak. If the last
   players run out together, it is a draw.
 - Three computer levels. It uses only its own hand and cards already shown.
-- Passing the attack on (переводной) is not included. **(call)**
+- Passing on (переводной): before beating anything, the defender may add a card
+  of the same rank; the next player, if holding enough cards, must then answer
+  them all.
+- A person defending gets no hints about which cards fit.
 
 ### Shared by all games
 
