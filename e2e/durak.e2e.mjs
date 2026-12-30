@@ -266,6 +266,49 @@ export default {
     assert.ok(opacity >= 0.69 && scale < 0.95, `${opacity} ${scale}`);
   },
 
+  'a dragged card leans and lies flat again when it comes back': async ({ open }) => {
+    const page = await open('/game/durak', {}, saved(['h6 cA', 'h9 dK'], { deck: 's6 c7 c8' }));
+    const lean = () => page.getByTestId('card-h6').evaluate((el) => getComputedStyle(el.parentElement).transform);
+    const flat = await lean();
+    const box = await page.getByTestId('card-h6').boundingBox();
+    await page.mouse.move(box.x + 20, box.y + 60);
+    await page.mouse.down();
+    let far = 20;
+    await until(async () => {
+      far = far === 20 ? 110 : 20; // to and fro, as a hand would
+      for (let i = 1; i <= 5; i++) {
+        await page.mouse.move(box.x + (far === 110 ? 20 + i * 18 : 110 - i * 18), box.y + 62);
+        await page.waitForTimeout(16);
+      }
+      return lean();
+    }, (t) => t.startsWith('matrix3d'));
+    await until(lean, flat); // held still, it settles
+    await page.mouse.up();
+    assert.equal((await hand(page)).length, 2);
+  },
+
+  'cards from others turn over on the way, and end face up with no back left': async ({ open }) => {
+    const page = await open('/game/durak', {}, saved(['h6 cA d9', 'h9 dK cQ'], { deck: 's6 c7 c8' }));
+    await page.evaluate(() => {
+      window.backs = 0;
+      new MutationObserver(() => (window.backs += document.querySelectorAll('[data-testid=table-h9] [data-testid=turning]').length)).observe(document.body, { childList: true, subtree: true });
+    });
+    await tap(page, 'h6');
+    await until(() => page.evaluate(() => window.backs > 0), true);
+    await until(() => page.getByTestId('turning').count(), 0);
+    assert.equal(await page.getByTestId('table-h9').innerText(), '9');
+  },
+
+  'the deck gets thinner': async ({ open }) => {
+    const layers = async (deck) => {
+      const page = await open('/game/durak', {}, saved(['h6 cA', 'h9 dK'], { deck }));
+      await page.getByTestId('trump').waitFor();
+      return page.getByTestId('deck-layer').count();
+    };
+    const [thick, thin, last] = [await layers('s6 c7 c8 c9 c10 cJ cQ cK d6 d7 d8 d9 d10 dJ'), await layers('s6 c7 c8'), await layers('s6')];
+    assert.ok(thick > thin && thin > last, `${thick} ${thin} ${last}`);
+  },
+
   'a card rises when touched': async ({ open }) => {
     const page = await open('/game/durak', {}, saved(['h6 cA', 'h9 dK'], { deck: 's6 c7 c8' }));
     const before = await page.getByTestId('card-h6').boundingBox();

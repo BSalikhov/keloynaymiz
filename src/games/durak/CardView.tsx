@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Svg, { Path, Rect } from 'react-native-svg';
 
 import { useLanguage } from '@/shared/i18n';
 
@@ -36,6 +38,17 @@ export function Suit({ suit, size, color }: { suit: number; size: number; color?
 
 export const CARD_RATIO = 1.42;
 
+/** The lamp is up on the left: a lit upper edge, the paper's thickness below, and a shadow down to the right. */
+const paper = (width: number, edge: string) => {
+  const thick = Math.max(1, width * 0.022);
+  return [
+    `inset ${thick}px ${thick}px 0 rgba(255,255,255,0.9)`,
+    `inset ${-width * 0.05}px ${-width * 0.07}px ${width * 0.16}px rgba(20,35,28,0.13)`,
+    `${thick * 0.5}px ${thick}px 0 ${edge}`,
+    `${width * 0.03}px ${width * 0.055}px ${width * 0.09}px rgba(0,0,0,0.38)`,
+  ].join(', ');
+};
+
 /** A face-up card. Trumps have a gold edge. */
 export function CardView({ card, width, trump, dim }: { card: Card; width: number; trump: boolean; dim?: boolean }) {
   const ranks = useLanguage() === 'ru' ? RUSSIAN : RANKS;
@@ -44,7 +57,7 @@ export function CardView({ card, width, trump, dim }: { card: Card; width: numbe
     <View
       style={[
         styles.card,
-        { width, height: width * CARD_RATIO, borderRadius: width * 0.13, borderColor: trump ? '#E5A500' : '#AEB8B2' },
+        { width, height: width * CARD_RATIO, borderRadius: width * 0.13, borderColor: trump ? '#E5A500' : '#C4CCC7', boxShadow: paper(width, trump ? '#A87400' : '#98A39D') },
         trump && styles.trump,
         dim && styles.dim,
       ]}>
@@ -63,12 +76,99 @@ export function CardView({ card, width, trump, dim }: { card: Card; width: numbe
   );
 }
 
+/** The back: an ikat, stepped diamonds with soft edges, as on the region's silk. Small ones show only its heart. */
 export function CardBack({ width }: { width: number }) {
+  const small = width < 24;
+  const thick = Math.max(0.5, width * 0.022);
   return (
-    <View style={[styles.back, { width, height: width * CARD_RATIO, borderRadius: width * 0.13, padding: width * 0.09 }]}>
-      <View style={[styles.backInner, { borderRadius: width * 0.07 }]} />
+    <View
+      style={[
+        styles.back,
+        {
+          width,
+          height: width * CARD_RATIO,
+          borderRadius: width * 0.13,
+          padding: width * 0.07,
+          boxShadow: `inset ${thick}px ${thick}px 0 rgba(255,255,255,0.35), ${thick * 0.5}px ${thick}px 0 #5A0B1E, ${width * 0.03}px ${width * 0.05}px ${width * 0.08}px rgba(0,0,0,0.35)`,
+        },
+      ]}
+    >
+      <Svg width="100%" height="100%" viewBox="0 0 60 90" preserveAspectRatio="none">
+        <Rect x={1.5} y={1.5} width={57} height={87} rx={5} fill="none" stroke="#F3C9A0" strokeWidth={small ? 5 : 2} />
+        {(small ? [45] : [17, 45, 73]).map((y) => (
+          <Path key={y} d={diamond(30, y, small ? 22 : 24, small ? 30 : 13)} fill="#F6E3C5" />
+        ))}
+        {!small && [17, 45, 73].map((y) => <Path key={y} d={diamond(30, y, 17, 9)} fill="#1F6F78" />)}
+        {!small && [17, 45, 73].map((y) => <Path key={y} d={diamond(30, y, 9, 5)} fill="#F2A93B" />)}
+        {!small && [31, 59].flatMap((y) => [8, 52].map((x) => <Path key={`${x}${y}`} d={diamond(x, y, 5, 8)} fill="#F2A93B" />))}
+      </Svg>
     </View>
   );
+}
+
+/** A diamond with stepped sides, as threads make it. */
+function diamond(x: number, y: number, w: number, h: number): string {
+  const steps = 4;
+  const corner = (sx: number, sy: number, down: boolean) =>
+    Array.from({ length: steps }, (_, i) => {
+      const k = down ? i : steps - i;
+      const [a, b] = [x + (sx * w * k) / steps, y + (sy * h * (steps - k)) / steps];
+      return down ? `L${a} ${b}L${x + (sx * w * (k + 1)) / steps} ${b}` : `L${a} ${b}L${a} ${y + (sy * h * (steps - k + 1)) / steps}`;
+    }).join('');
+  return `M${x} ${y - h}${corner(1, -1, true)}${corner(1, 1, false)}${corner(-1, 1, true)}${corner(-1, -1, false)}Z`;
+}
+
+/** How many cards of a deck are drawn, one on top of another. */
+export const layersOf = (count: number) => (count > 1 ? Math.min(8, 1 + Math.ceil(count / 3)) : 0);
+
+/** A pile seen a little from the side. */
+export function Deck({ count, width }: { count: number; width: number }) {
+  const layers = layersOf(count);
+  return (
+    <View style={{ width: width + layers, height: width * CARD_RATIO + layers * 1.6 }}>
+      {Array.from({ length: layers }, (_, i) => (
+        <View key={i} testID="deck-layer" style={[styles.layer, { left: layers - 1 - i, bottom: i * 1.6 }]}>
+          {i === layers - 1 ? (
+            <CardBack width={width} />
+          ) : (
+            <View style={[styles.side, { width, height: width * CARD_RATIO, borderRadius: width * 0.13 }, i === 0 && styles.lowest]} />
+          )}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A card that turns over: 0 shows its face, 180 its back. */
+export function Turning({ angle, width, children }: { angle: SharedValue<number>; width: number; children: ReactNode }) {
+  const face = useAnimatedStyle(() => ({
+    opacity: angle.get() < 90 ? 1 : 0,
+    transform: [{ perspective: width * 7 }, { rotateY: `${angle.get()}deg` }],
+  }));
+  const back = useAnimatedStyle(() => ({
+    opacity: angle.get() < 90 ? 0 : 1,
+    transform: [{ perspective: width * 7 }, { rotateY: `${angle.get() - 180}deg` }],
+  }));
+  return (
+    <View testID="turning">
+      <Animated.View style={face}>{children}</Animated.View>
+      <Animated.View style={[styles.over, back]}>
+        <CardBack width={width} />
+      </Animated.View>
+    </View>
+  );
+}
+
+/** What a lifted card throws on the table: further away and softer the higher it is, from 0 to 1. */
+export function Shadow({ height, angle, width }: { height: SharedValue<number>; angle: SharedValue<number>; width: number }) {
+  const cast = useAnimatedStyle(() => {
+    const h = height.get();
+    return {
+      opacity: Math.min(1, h * 2) * (0.4 - 0.12 * h),
+      transform: [{ translateX: h * width * 0.2 }, { translateY: h * width * 0.3 }, { scale: 1 + h * 0.05 }, { scaleX: Math.max(0.1, Math.abs(Math.cos((angle.get() * Math.PI) / 180))) }],
+    };
+  });
+  return <Animated.View style={[styles.shadow, { borderRadius: width * 0.13, boxShadow: `0 0 ${width * 0.22}px ${width * 0.16}px #000000` }, cast]} />;
 }
 
 const styles = StyleSheet.create({
@@ -78,5 +178,9 @@ const styles = StyleSheet.create({
   corner: { position: 'absolute', alignItems: 'center' },
   big: { position: 'absolute' },
   back: { backgroundColor: '#A81C3B', borderWidth: 1, borderColor: '#6E0F25' },
-  backInner: { flex: 1, borderWidth: 1.5, borderColor: '#F0B7C2' },
+  layer: { position: 'absolute' },
+  side: { backgroundColor: '#F1EDE2', borderWidth: 1, borderColor: '#A9A593' },
+  lowest: { boxShadow: '3px 5px 7px rgba(0,0,0,0.45)' },
+  over: { position: 'absolute', inset: 0, pointerEvents: 'none' },
+  shadow: { position: 'absolute', inset: '14%', backgroundColor: '#000000', pointerEvents: 'none' },
 });

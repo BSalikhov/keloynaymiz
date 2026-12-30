@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   useAnimatedStyle,
+  useDerivedValue,
   useReducedMotion,
   useSharedValue,
   withDelay,
+  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
-import { CARD_RATIO, cardId, CardView, useCardName } from './CardView';
+import { CARD_RATIO, cardId, CardView, Shadow, Turning, useCardName } from './CardView';
 import { rankOf, suitOf, type Card } from './rules';
 import { middle, useSpots } from './spots';
 
@@ -22,6 +24,14 @@ const LIFT = 8;
 const RISE = 18; // how far a touched card comes up
 const MOVE_MS = 240;
 const DEAL_GAP_MS = 70;
+const TURN_MS = 260;
+const MOST_LEAN = 26;
+/** Leans over, and settles flat again unless the finger keeps moving. */
+const leaning = (deg: number) =>
+  withSequence(
+    withTiming(Math.max(-MOST_LEAN, Math.min(MOST_LEAN, deg)), { duration: 120 }),
+    withDelay(60, withTiming(0, { duration: 320 })),
+  );
 const SPRING = { mass: 1, damping: 24, stiffness: 260 };
 
 /** Suits together with colours taking turns, trumps last, low to high. */
@@ -67,6 +77,13 @@ function HandCard(props: {
   const dx = useSharedValue(0);
   const dy = useSharedValue(0);
   const rise = useSharedValue(0);
+  const leanX = useSharedValue(0); // degrees, following the finger
+  const leanY = useSharedValue(0);
+  // From the deck it comes face down and turns over; one picked up from the table has been seen already.
+  const unseen = enters && entrance?.from === 'deck';
+  const angle = useSharedValue(unseen ? 180 : 0);
+  const [turning, setTurning] = useState(unseen);
+  const height = useDerivedValue(() => Math.max(0, Math.min(1, -(rise.get() + dy.get()) / 110)));
   const arriving = useRef(enters);
   const dragged = useRef(false);
 
@@ -89,6 +106,8 @@ function HandCard(props: {
       y.set((start.y - hand.y) / shrunk - (width * CARD_RATIO) / 2);
       x.set(withDelay(entrance.delay, withTiming(props.x, timing)));
       y.set(withDelay(entrance.delay, withTiming(props.y, timing)));
+      angle.set(withDelay(entrance.delay + MOVE_MS * 0.35, withTiming(0, { duration: TURN_MS, easing: Easing.inOut(Easing.quad) })));
+      setTimeout(() => current && setTurning(false), entrance.delay + MOVE_MS * 0.35 + TURN_MS + 60);
     });
     return () => {
       current = false;
@@ -103,6 +122,8 @@ function HandCard(props: {
 
   const comeBack = () => {
     setHeld(false);
+    leanX.set(withTiming(0, { duration: 160 }));
+    leanY.set(withTiming(0, { duration: 160 }));
     dx.set(withSpring(0, SPRING));
     dy.set(withSpring(0, SPRING));
     if (!raised) rise.set(withSpring(0, SPRING));
@@ -120,6 +141,11 @@ function HandCard(props: {
       dragged.current = true;
       dx.set(e.translationX);
       dy.set(e.translationY);
+      if (!still) {
+        // It trails behind the finger, like a card held by its lower edge.
+        leanY.set(leaning(e.velocityX / 28));
+        leanX.set(leaning(-e.velocityY / 34));
+      }
       moves.onDrag(card, { x: e.absoluteX, y: e.absoluteY, up: -e.translationY });
     },
     onFinalize: (e) => {
@@ -139,12 +165,26 @@ function HandCard(props: {
     ],
   }));
 
+  const lean = useAnimatedStyle(() => {
+    const [a, b] = [leanX.get(), leanY.get()];
+    // Flat cards get no third dimension at all, so that their text stays sharp.
+    if (Math.abs(a) < 0.1 && Math.abs(b) < 0.1) return { transform: [{ rotate: '0deg' }] };
+    return { transform: [{ perspective: width * 6 }, { rotateX: `${a}deg` }, { rotateY: `${b}deg` }] };
+  });
+  const gloss = useAnimatedStyle(() => ({
+    opacity: Math.min(0.55, (Math.abs(leanX.get()) + Math.abs(leanY.get())) / 40),
+    transform: [{ translateX: (leanY.get() / MOST_LEAN) * width * 0.8 }, { rotate: '24deg' }],
+  }));
+  const face = <CardView card={card} width={width} trump={trump} dim={dim} />;
+
   return (
     <GestureDetector gesture={pan} touchAction="none">
       <Animated.View
         ref={spots.at(`card-${card}`)}
         style={[styles.card, { width, height: width * CARD_RATIO, zIndex: held ? 50 : 1 }, position]}
       >
+        <Shadow height={height} angle={angle} width={width} />
+        <Animated.View style={lean}>
         <Pressable
           testID={`card-${cardId(card)}`}
           role="button"
@@ -159,8 +199,20 @@ function HandCard(props: {
             else moves.onTap(card);
           }}
         >
-          <CardView card={card} width={width} trump={trump} dim={dim} />
+          {turning ? (
+            <Turning angle={angle} width={width}>
+              {face}
+            </Turning>
+          ) : (
+            face
+          )}
+          {held && (
+            <View style={[styles.pane, { borderRadius: width * 0.13 }]}>
+              <Animated.View style={[styles.gloss, { width: width * 0.42 }, gloss]} />
+            </View>
+          )}
         </Pressable>
+        </Animated.View>
       </Animated.View>
     </GestureDetector>
   );
@@ -251,4 +303,8 @@ export function Hand(
   );
 }
 
-const styles = StyleSheet.create({ card: { position: 'absolute', left: 0, top: 0 } });
+const styles = StyleSheet.create({
+  card: { position: 'absolute', left: 0, top: 0 },
+  pane: { position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' },
+  gloss: { position: 'absolute', top: '-30%', left: '30%', height: '160%', backgroundColor: 'rgba(255,255,255,0.75)', boxShadow: '0 0 16px 8px rgba(255,255,255,0.6)' },
+});

@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { useText } from '@/shared/i18n';
 import { useTheme } from '@/shared/theme';
 
-import { CARD_RATIO, CardBack, cardId, CardView, Suit, useCardName } from './CardView';
+import { CARD_RATIO, CardBack, cardId, CardView, Deck, Shadow, Suit, Turning, useCardName } from './CardView';
 import { suitOf, type Card, type Pair } from './rules';
 import { middle, useSpots, type Rect } from './spots';
 
 const FELT = '#2B6B53';
 const FELT_EDGE = '#1D4B3A';
 const PILE_MOST = 9; // backs drawn in the beaten pile; more would not show
-const FLY_MS = 280;
+const FLY_MS = 340;
 export const LEAVE_MS = 380;
 
 /** Where the cards go when a round ends: to whoever took them, or to the beaten pile. */
@@ -38,6 +38,12 @@ function Played(props: {
   const turn = useSharedValue(flies ? tilt * 6 : tilt);
   const seen = useSharedValue(flies ? 0 : 1);
   const [origin] = useState(from);
+  // Another player's card comes face down and turns over on the way; a beaten one turns back.
+  const hidden = flies && typeof origin === 'string' && origin !== 'hand';
+  const angle = useSharedValue(hidden ? 180 : 0);
+  const height = useSharedValue(0);
+  const [arriving, setArriving] = useState(hidden);
+  const turning = arriving || (leaving?.to === 'discard' && !still);
   const name = `table-${card}`;
 
   useEffect(() => {
@@ -56,6 +62,10 @@ function Played(props: {
       y.set(withTiming(0, timing));
       scale.set(withTiming(1, timing));
       turn.set(withTiming(tilt, timing));
+      angle.set(withTiming(0, { duration: FLY_MS, easing: Easing.inOut(Easing.quad) }));
+      // Up in an arc, and down flat onto the felt.
+      height.set(withSequence(withTiming(1, { duration: FLY_MS * 0.4 }), withTiming(0, { duration: FLY_MS * 0.6, easing: Easing.in(Easing.quad) })));
+      setTimeout(() => current && setArriving(false), FLY_MS + 60);
     });
     return () => {
       current = false;
@@ -77,6 +87,8 @@ function Played(props: {
       y.set(withTiming(there.y - here.y, timing));
       turn.set(withTiming(tilt * 20, timing));
       scale.set(withTiming(0.3, timing));
+      if (leaving.to === 'discard') angle.set(withTiming(180, { duration: timing.duration * 0.8 }));
+      height.set(withTiming(0.6, { duration: timing.duration * 0.5 }));
     });
     return () => {
       current = false;
@@ -86,12 +98,20 @@ function Played(props: {
 
   const position = useAnimatedStyle(() => ({
     opacity: seen.get(),
-    transform: [{ translateX: x.get() }, { translateY: y.get() }, { rotate: `${turn.get()}deg` }, { scale: scale.get() }],
+    transform: [{ translateX: x.get() }, { translateY: y.get() }, { rotate: `${turn.get()}deg` }, { scale: scale.get() * (1 + height.get() * 0.12) }],
   }));
+  const face = <CardView card={card} width={width} trump={trump} />;
   return (
     <View ref={spots.at(name)}>
       <Animated.View testID={`table-${cardId(card)}`} role="img" aria-label={nameOf(card)} style={position}>
-        <CardView card={card} width={width} trump={trump} />
+        <Shadow height={height} angle={angle} width={width} />
+        {turning ? (
+          <Turning angle={angle} width={width}>
+            {face}
+          </Turning>
+        ) : (
+          face
+        )}
       </Animated.View>
     </View>
   );
@@ -149,7 +169,7 @@ export function Table(props: {
           </Text>
         ) : (
           <View style={styles.pile}>
-            {deckCount > 1 && <CardBack width={16} />}
+            {deckCount > 1 && <Deck count={deckCount} width={24} />}
             <Text testID="deck-count" style={{ color: '#FFFFFF', fontFamily: display, fontSize: 15 }}>
               {deckCount}
             </Text>
@@ -245,10 +265,12 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 3,
     backgroundColor: FELT,
+    // The lamp hangs over the middle; the rim stands up from the felt.
+    boxShadow: 'inset 0 0 46px rgba(0,0,0,0.38), inset 0 3px 5px rgba(0,0,0,0.4), 0 1px 0 rgba(255,255,255,0.18), 0 4px 10px rgba(0,0,0,0.22)',
   },
   deck: { width: 54, alignItems: 'center', justifyContent: 'center', gap: 6 },
   holder: { color: '#FFFFFF', fontSize: 11, lineHeight: 14, textAlign: 'center' },
-  pile: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pile: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   area: {
     flex: 1,
     flexDirection: 'row',

@@ -147,6 +147,10 @@ agreed on 2026-12-30 and is under way), accounts, ads, purchases, leaderboards, 
   only when they hold a card of the same rank.
 - Cards are tapped or dragged: onto the table to attack, onto an attacking card
   to beat it, onto the Pass spot to pass.
+- Cards look solid: lit from the upper left, with thickness and shadows. Those from
+  the deck and from other players turn over on the way, beaten ones turn face down.
+  A dragged card leans with the finger. The deck is a pile that gets thinner; the
+  backs carry an ikat pattern. Without this movement if the phone asks for less.
 - At the end a dialog names everyone who got away and the durak, and offers
   another game with the same settings.
 
