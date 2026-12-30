@@ -1,0 +1,188 @@
+# Game Box: design
+
+"Game Box" is a working name. Items marked **(call)** are proposals made while
+writing this up, not things you asked for. Change any of them.
+
+## What it is and why
+
+One mobile app holding several casual games: checkers, 2048, a Russian card
+game (Durak) and color match, with room for more. It works without internet.
+Playing Durak and checkers offline with friends, each on their own phone, is
+wanted too and comes in the second stage.
+
+Assumption, not confirmed: it is eventually for anyone, not only your friends.
+
+## Goals
+
+- All four games playable offline, with no sign-up.
+- Stage 1 opens from a link and can be added to the home screen.
+- Stage 2 lets people nearby play on separate phones, no internet: Durak for
+  2-4 people, checkers for 2.
+- A new game can be added without changing the existing ones.
+
+## Not included
+
+Internet play, accounts, ads, purchases, leaderboards, cloud backup.
+
+## What would make it a failure
+
+- A game stops working without internet after the first load.
+- An unfinished game is lost when the app closes.
+- The computer opponent cheats by looking at hidden cards.
+
+## Approaches considered
+
+| Approach | Trade-off | Result |
+|---|---|---|
+| Expo (React Native): PWA first, installed app second | One codebase and early play from a link; nearby play waits for stage 2 | **Picked** |
+| PWA only | No store cost, but nearby play needs awkward two-way QR scanning | Rejected |
+| Straight to the installed app | Nearby play sooner; stores and Apple fee ($99 a year) from the start | Not picked |
+| Flutter | Smooth, but uses Dart and is harder to try on a phone | Not picked |
+
+## Stage 1: the PWA
+
+### Home screen
+
+    +---------------------------+
+    |  Game Box            [*]  |   [*] = settings
+    |  +---------+ +---------+  |
+    |  | 2048    | | Colors  |  |
+    |  | Best    | | Level   |  |
+    |  | 12 480  | | 7 of 30 |  |
+    |  +---------+ +---------+  |
+    |  +---------+ +---------+  |
+    |  |Checkers | | Durak   |  |
+    |  | 5 wins  | | Resume >|  |
+    |  +---------+ +---------+  |
+    +---------------------------+
+
+- One tap starts a game's setup, or resumes an unfinished game.
+- One saved game per title. Starting a new one over it asks first.
+- Portrait layout. On wide screens the game is centred. **(call)**
+
+### 2048
+
+- 4x4 grid; swipe, or arrow keys on a computer.
+- New tile after each move that changes the board: 2 (90%) or 4 (10%).
+- Each tile merges at most once per move.
+- Undo goes back one move; it is available again after the next move.
+- Reaching 2048 shows a win, and play can continue. Best score is saved.
+
+### Color match
+
+- 8x8 board, six colors. Each color also has its own shape, so it is playable
+  for color-blind people. **(call)**
+- Swap neighbours to line up 3 or more. A swap that makes no match reverts.
+- Matches clear, tiles fall, new ones drop in; chain reactions score more.
+- 30 levels, unlocked in order. Each has a target score and a move limit,
+  and awards 1-3 stars. **(call)**
+- If no move is possible, the board reshuffles at no cost.
+- No special or bomb tiles in this version. **(call)**
+
+### Checkers (Russian rules)
+
+- 8x8, 12 pieces each, white moves first.
+- Men move forward and capture forward or backward. Kings fly.
+- Capturing is mandatory, and a capture must be continued to its end. With
+  several captures available, the player may choose any of them.
+- A man reaching the last row mid-capture continues as a king.
+- Captured pieces leave the board after the move and cannot be jumped twice.
+- No pieces or no legal move means a loss. Draw: the same position three
+  times, or 15 moves each with only king moves and no captures. **(call)**
+- Against the computer (easy, medium, hard), or two people on one phone.
+- Pieces that must capture are highlighted.
+- The computer replies within about one second. **(call)**
+- Statistics count games against the computer only. **(call)**
+
+### Durak (throw-in, подкидной)
+
+- 36 cards, 6 each, one person against 1-3 computer players.
+- The bottom card sets trumps. The lowest trump attacks first; if nobody holds
+  a trump, the first attacker is random.
+- Everyone except the defender may throw in cards matching a rank on the table.
+- At most 6 attack cards per round (5 in the first), and never more than the
+  defender held when the round began. **(call)**
+- Defender beats everything: cards are discarded and the defender attacks next.
+  Defender takes: they pick up the table and miss their attack.
+- Hands refill to 6: attacker first, then others clockwise, defender last.
+- With the deck empty, the last player holding cards is the durak. If the last
+  players run out together, it is a draw.
+- Three computer levels. It uses only its own hand and cards already shown.
+- Passing the attack on (переводной) is not included. **(call)**
+
+### Shared by all games
+
+- One visual style; light and dark themes following the phone, or set by hand.
+- English and Russian, following the phone, or set by hand.
+- Sound and vibration switches. Vibration is hidden where unsupported.
+- A short "how to play" page and basic statistics for each game.
+- Progress is saved after every move.
+
+### Offline behaviour
+
+- The first visit needs internet and downloads everything.
+- A new version downloads in the background and starts at the next launch.
+- iPhone users get a short guide to adding it to the home screen. Safari may
+  clear saved progress for sites that are not added.
+
+## Stage 2: the installed app with nearby Durak and checkers
+
+- iPhone and Android apps from the same code, with all stage 1 games.
+- **Create game** opens a lobby; **Join** lists nearby games. Phones share
+  Wi-Fi or one person's hotspot. If the list finds nothing, joining by QR code
+  or typed address works too. **(call)**
+- Durak: 2-4 people. The host can fill empty seats with computer players.
+- Checkers: 2 people. The host picks white, black or random. **(call)**
+- Both games use the same lobby, connection and rejoin behaviour. Checkers is
+  built first, as the simpler test of the connection. **(call)**
+- The host's phone runs the game and sends each phone only what that player may
+  see.
+- Screens stay awake during a nearby game. **(call)**
+- A player who drops out has 60 seconds to return, then the computer takes over.
+  They can still reclaim the seat later. **(call)**
+- In checkers, the remaining player may keep waiting instead of playing the
+  computer. **(call)**
+- If the host drops out, the game pauses for everyone until the host returns.
+  It does not move to another phone. **(call)**
+- Phones with incompatible app versions get a clear message to update.
+- Progress from the PWA does not carry over to the installed app. **(call)**
+- Needs from you: an Apple developer account to install on iPhones, and a Google
+  Play account to publish there. Testing needs at least two real phones,
+  ideally one iPhone and one Android.
+
+Stage 2 gets its own plan after stage 1 is in use.
+
+## How it is put together
+
+- Expo and TypeScript.
+- Each game's rules are plain code with no screen code: state plus a move gives
+  a new state. The same rules then serve people, computer players and stage 2.
+- Durak supports several human seats and per-player views from the start.
+- A list of games drives the home screen; a new game is one folder and one entry.
+- Data stays on the device and is versioned so updates do not break saves.
+  A save that cannot be read is dropped without crashing the app.
+
+## Order of work
+
+1. Home screen, settings, saving, offline support and checkers: first
+   playable link.
+2. 2048.
+3. Color match.
+4. Durak against the computer.
+5. Stage 2: nearby checkers, then nearby Durak.
+
+## How we know it works
+
+- Automated tests cover every rule above, including the awkward checkers
+  captures and Durak refill, limit and draw cases.
+- Computer players play many full games against each other without an illegal
+  move or a stuck game.
+- All 30 color levels are checked to be winnable by simulated play.
+- Browser tests cover resume after closing and play with the network off.
+- You try each game on a real phone before the next one starts.
+
+## Left to the builder
+
+Libraries, animation details, exact colors and artwork, computer-player
+algorithms, level numbers, and where the PWA is hosted (any free static host;
+your account will be needed to publish it).

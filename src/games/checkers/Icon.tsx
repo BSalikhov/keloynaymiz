@@ -1,0 +1,22 @@
+import { StyleSheet, View } from 'react-native';
+
+import { boardColors, PieceView } from './PieceView';
+
+/** A corner of the board, three squares by two. */
+export function Icon() {
+  return (
+    <View style={styles.board}>
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <View key={i} style={[styles.cell, { backgroundColor: i % 2 ? boardColors.dark : boardColors.light }]}>
+          {i === 1 && <PieceView side="b" king={false} />}
+          {i === 3 && <PieceView side="w" king />}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  board: { flexDirection: 'row', flexWrap: 'wrap', width: '100%', aspectRatio: 1.5 },
+  cell: { width: '33.333%', height: '50%' },
+});
