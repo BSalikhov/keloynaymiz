@@ -7,7 +7,8 @@ Last updated: 2026-12-30
 - Home screen, settings, saving, offline use, light and dark, English, Russian, Uzbek
 - Checkers (Russian rules): against the computer, two on one phone, or a friend on another phone
 - 2048
-- Color match, 30 levels, with stones in 3D, power gems (fire, lightning, rainbow crystal) and animations
+- Color match, 30 levels, with stones in 3D, power gems (fire, lightning, rainbow crystal), its own sounds,
+  animations, and fireworks when a level is won
 - Durak for 2-6, against computers or people on separate phones. Attackers throw in while the defender thinks, the
   starter goes first (the others wait for "Done"; no person is ever skipped), only the defender's neighbours attack (or everyone, a match setting), and passing on can be
   switched off
@@ -39,6 +40,7 @@ Last updated: 2026-12-30
 
 - Durak: may you pass in the very first round? It is allowed now.
 - Durak: do the new rules (starter first, both after "Done") play as expected on real phones?
+- Color match: do the new sounds please? They were made and measured, but nobody has listened to them yet.
 - Color match: does it run smoothly on real phones, and are the levels still neither too easy nor too hard?
 - Does the Uzbek read naturally?
 - Do sounds work on an iPhone? It could not be tested.

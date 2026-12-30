@@ -2,84 +2,39 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
-import { useFeedback, type Cue } from '@/shared/feedback';
+import { useFeedback, usePrepared } from '@/shared/feedback';
 import { formatNumber, useText } from '@/shared/i18n';
 import { recordStats, remove, save } from '@/shared/storage';
 import { useTheme } from '@/shared/theme';
 import { Body, Button } from '@/shared/ui';
 
 import { saveKey } from '../types';
-import { Board, FALL_MS, type Frame } from './Board';
-import type { Burst } from './Effects';
+import { Board } from './Board';
 import { StarRow } from './LevelList';
 import { LEVELS } from './levels';
 import { GAME_ID, SAVE_VERSION } from './progress';
-import { areNeighbours, outcome, SIZE, starScores, swap, swapped, type Gem, type Power, type State, type Step } from './rules';
+import { allSwaps, areNeighbours, outcome, starScores, swap, type Power, type State } from './rules';
+import { dealt, refused, shotsFor, STILL, SWAP_MS, TOUCH, wiggleOf, type Shot } from './shots';
+import { RISE_MS, showFor } from './show';
 
 const KEY = saveKey(GAME_ID);
-const SWAP_MS = 150;
-const CLEAR_MS = 280;
-const BLAST_MS = 460; // when a power gem goes off
-const RIPPLE_MS = 45; // a blast reaches the next cell this much later
-const SHUFFLE_MS = 600;
-
-type Shot = Frame & { score: number; cue?: Cue; mixed?: boolean };
-const STILL = { clearing: [], made: [], enter: {}, burst: null };
-
-/** Where each new gem starts: as far above the board as its column has new gems. */
-function entries(board: Gem[], before: Gem[]): Record<number, number> {
-  const known = new Set(before.map((g) => g.id));
-  const enter: Record<number, number> = {};
-  for (let col = 0; col < SIZE; col++) {
-    const rows = Array.from({ length: SIZE }, (_, r) => r).filter((r) => !known.has(board[r * SIZE + col].id));
-    for (const r of rows) enter[board[r * SIZE + col].id] = r - rows.length;
-  }
-  return enter;
-}
-
-let bursts = 0; // tells one burst from the next
-
-/** Where splinters fly, and when: a blast spreads from its middle. */
-function burstOf(step: Step, board: Gem[], link: number): Burst {
-  const united = new Set(step.made.flatMap((m) => m.from));
-  const far = (a: number, b: number) =>
-    Math.max(Math.abs((a % SIZE) - (b % SIZE)), Math.abs(Math.floor(a / SIZE) - Math.floor(b / SIZE)));
-  const gems = step.cleared.map((id) => {
-    const cell = board.findIndex((g) => g.id === id);
-    const hits = step.blasts.filter((b) => b.cell === cell || b.reach.includes(cell)).map((b) => far(b.cell, cell));
-    return { cell, id, color: board[cell].color, delay: hits.length ? Math.min(...hits) * RIPPLE_MS : 0 };
-  });
-  // Gems that unite do not shatter, unless nothing else is left to show where the points come from.
-  const loose = gems.filter((g) => !united.has(g.id));
-  return { key: ++bursts, gems: loose.length ? loose : gems, blasts: step.blasts, gained: step.gained, link };
-}
-
-/** Everything to show for a move, in order. */
-function shotsFor(before: State, a: number, b: number, steps: Step[], after: State, shuffled: boolean): Shot[] {
-  let board = swapped(before.board, a, b);
-  let score = before.score;
-  const shots: Shot[] = [{ ...STILL, board, score, ms: SWAP_MS, cue: 'move' }];
-  steps.forEach((step, i) => {
-    const { cleared, made, blasts } = step;
-    score += step.gained;
-    const burst = burstOf(step, board, i + 1);
-    const cue = blasts.length ? 'blast' : made.length ? 'forge' : 'capture';
-    shots.push({ ...STILL, board, clearing: cleared, made, burst, score, ms: blasts.length ? BLAST_MS : CLEAR_MS, cue });
-    const before = [...board, ...made.map((m) => m.gem)];
-    shots.push({ ...STILL, board: step.board, enter: entries(step.board, before), burst, score, ms: FALL_MS });
-    board = step.board;
-  });
-  if (shuffled) shots.push({ ...STILL, board: after.board, score, ms: SHUFFLE_MS, mixed: true });
-  return shots;
-}
-
+const HINT_MS = 8000; // after this long without a move, two gems that can be swapped stir
+const FEW = 3; // moves left that call for attention
+const STAR_MS = 240;
 /** Stars won drop in one after another. */
 const popIn = (n: number) => ({
   animationName: { '0%': { transform: [{ scale: 0 }, { rotate: '-90deg' }] }, '70%': { transform: [{ scale: 1.4 }, { rotate: '12deg' }] }, '100%': { transform: [{ scale: 1 }, { rotate: '0deg' }] } },
   animationDuration: 460,
-  animationDelay: n * 180,
+  animationDelay: STAR_MS * n,
   animationFillMode: 'both' as const,
 });
+
+const BEAT = {
+  animationName: { '0%': { transform: [{ scale: 1 }] }, '35%': { transform: [{ scale: 1.45 }] }, '100%': { transform: [{ scale: 1 }] } },
+  animationDuration: 420,
+  animationTimingFunction: 'ease-out' as const,
+};
+const FILL = { transitionProperty: 'width' as const, transitionDuration: 420, transitionTimingFunction: 'ease-out' as const };
 
 export function Play(props: {
   initial: State;
@@ -97,12 +52,13 @@ export function Play(props: {
 
   const [state, setState] = useState(initial);
   const [fresh, setFresh] = useState(props.fresh);
-  const [shots, setShots] = useState<Shot[]>([]); // still to be shown; the first is on screen
+  const [shots, setShots] = useState<Shot[]>(() => (props.fresh && !calm ? dealt(initial) : [])); // still to be shown; the first is on screen
   const [selected, setSelected] = useState<number | null>(null);
   const [asking, setAsking] = useState(false);
   const [mixed, setMixed] = useState(false);
   const [news, setNews] = useState<Power | null>(null); // the power gem made last, to say what it does
-  const busy = useRef(false); // set at once, before React draws, so that no second move slips in
+  const [hint, setHint] = useState<Shot['wiggle']>(null);
+  const busy = useRef(shots.length > 0); // set at once, before React draws, so that no second move slips in
 
   const end = shots.length ? null : outcome(state);
 
@@ -114,11 +70,7 @@ export function Play(props: {
     setNews(null);
     const done = swap(state, a, b, Math.random);
     if (!done) {
-      const shot = { ...STILL, score: state.score, ms: SWAP_MS };
-      setShots([
-        { ...shot, board: swapped(state.board, a, b), cue: 'move' },
-        { ...shot, board: state.board },
-      ]);
+      setShots(refused(state, a, b));
       return;
     }
     const { state: next, steps, shuffled } = done;
@@ -142,17 +94,47 @@ export function Play(props: {
       return;
     }
     const [shot, ...rest] = shots;
-    if (shot.cue) feedback(shot.cue);
+    shot.cues.forEach(feedback);
     if (shot.mixed) setMixed(true);
     if (shot.made.length) setNews(shot.made[0].gem.power ?? null);
+    const landing = shot.lands ? setTimeout(() => feedback('land'), shot.ms * TOUCH) : undefined;
     const timer = setTimeout(() => setShots(rest), shot.ms);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(landing);
+    };
     // Each shot starts the next one; the other values are read when it does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shots]);
 
+  usePrepared();
+
+  const idle = !calm && end === null && !shots.length && !asking && selected === null;
+  useEffect(() => {
+    if (!idle) return;
+    const timer = setInterval(() => {
+      const options = allSwaps(state.board);
+      const [a, b] = options[Math.floor(Math.random() * options.length)];
+      setHint(wiggleOf(state.board[a].id, state.board[b].id));
+    }, HINT_MS);
+    return () => clearInterval(timer);
+  }, [idle, state]);
+
+  // The show is heard as well: each shell opens with a crack, and each star won rings.
+  const won = end ?? 0;
+  useEffect(() => {
+    if (!won) return;
+    const plan = calm ? [] : showFor(won).map((s) => setTimeout(() => feedback('shell'), s.at + RISE_MS));
+    const launches = calm ? [] : showFor(won).map((s) => setTimeout(() => feedback('rocket'), s.at));
+    const stars = calm ? [] : Array.from({ length: won }, (_, i) => setTimeout(() => feedback('star'), STAR_MS * (i + 1)));
+    return () => [...plan, ...launches, ...stars].forEach(clearTimeout);
+    // Once, when the level is won.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [won]);
+
   const tap = (cell: number) => {
     if (busy.current || asking || end !== null) return;
+    if (selected !== cell && (selected === null || !areNeighbours(selected, cell))) feedback('pick');
     if (selected === null) setSelected(cell);
     else if (selected === cell) setSelected(null);
     else if (areNeighbours(selected, cell)) trySwap(selected, cell);
@@ -163,6 +145,14 @@ export function Play(props: {
   const steps = starScores(level);
   const stars = steps.filter((s) => shot.score >= s).length;
   const goal = steps[Math.min(stars, 2)];
+  // A star reached during play is heard and seen at once; at the end the big ones take over.
+  const reached = useRef(stars);
+  useEffect(() => {
+    if (stars > reached.current) feedback('star');
+    reached.current = stars;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stars]);
+  const few = end === null && state.moves <= FEW;
 
   return (
     <>
@@ -171,28 +161,35 @@ export function Play(props: {
           <Body muted style={styles.label}>
             {t('moves')}
           </Body>
-          <Text testID="moves" style={[styles.value, { color: colors.text, fontFamily: display }]}>
+          <Animated.Text
+            key={few ? state.moves : 'many'}
+            testID="moves"
+            style={[styles.value, styles.moves, { color: few ? colors.accent : colors.text, fontFamily: display }, few && !calm && BEAT]}
+          >
             {state.moves}
-          </Text>
+          </Animated.Text>
         </View>
         <View style={[styles.card, styles.wide, { backgroundColor: colors.surface, borderRadius: radius }]}>
           <View style={styles.between}>
             <Body muted style={styles.label}>
               {t('score')}
             </Body>
-            <StarRow count={stars} size={14} />
+            <Animated.View key={stars} style={stars > 0 && !calm && BEAT}>
+              <StarRow count={stars} size={14} />
+            </Animated.View>
           </View>
           <Text style={[styles.value, { color: colors.text, fontFamily: display }]}>
             <Text testID="score">{formatNumber(shot.score)}</Text>
             <Text style={[styles.goal, { color: colors.muted }]}>{` / ${formatNumber(goal)}`}</Text>
           </Text>
           <View style={[styles.track, { backgroundColor: colors.background }]}>
-            <View style={[styles.bar, { backgroundColor: colors.accent, width: `${Math.min(100, (shot.score / goal) * 100)}%` }]} />
+            <Animated.View style={[styles.bar, !calm && FILL, { backgroundColor: colors.accent, width: `${Math.min(100, (shot.score / goal) * 100)}%` }]} />
           </View>
         </View>
       </View>
       <Board
-        frame={calm ? { ...shot, ms: 0 } : shot}
+        frame={calm ? { ...shot, ms: 0, wiggle: null } : shots.length ? shot : { ...shot, wiggle: hint }}
+        ending={end}
         busy={shots.length > 0}
         calm={calm}
         selected={selected}
@@ -248,6 +245,7 @@ const styles = StyleSheet.create({
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   label: { fontSize: 13, lineHeight: 18 },
   value: { fontSize: 20, lineHeight: 28 },
+  moves: { alignSelf: 'flex-start' },
   tight: { gap: 8 },
   note: { fontSize: 13, lineHeight: 16, minHeight: 32, textAlign: 'center' },
   stars: { flexDirection: 'row', justifyContent: 'center', gap: 6 },

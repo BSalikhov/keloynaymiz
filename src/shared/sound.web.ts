@@ -9,18 +9,28 @@ async function loadBuffer(audio: AudioContext, source: number) {
   return audio.decodeAudioData(await response.arrayBuffer());
 }
 
+function bufferOf(audio: AudioContext, source: number) {
+  let buffer = buffers.get(source);
+  if (!buffer) {
+    buffer = loadBuffer(audio, source);
+    buffers.set(source, buffer);
+    buffer.catch(() => buffers.delete(source));
+  }
+  return buffer;
+}
+
+export function prepareSounds(sources: number[]) {
+  if (typeof AudioContext === 'undefined') return;
+  context ??= new AudioContext();
+  for (const source of sources) bufferOf(context, source).catch(() => {});
+}
+
 /** Plays a bundled sound. Browsers allow this only after the person has tapped something. */
 export async function playSound(source: number) {
   context ??= new AudioContext();
   if (context.state !== 'running') void context.resume(); // must happen during the tap itself
-  let buffer = buffers.get(source);
-  if (!buffer) {
-    buffer = loadBuffer(context, source);
-    buffers.set(source, buffer);
-    buffer.catch(() => buffers.delete(source));
-  }
   const node = context.createBufferSource();
-  node.buffer = await buffer;
+  node.buffer = await bufferOf(context, source);
   node.connect(context.destination);
   node.start();
 }

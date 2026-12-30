@@ -166,6 +166,30 @@ export default {
     assert.ok((await store(page, 'save:colors')).data.score >= 640);
   },
 
+  'a win is celebrated over the board, nothing waits for it, and it clears away': async ({ open }) => {
+    const page = await open('/game/colors', {}, saved({ score: 880, moves: 1 }));
+    await tap(page, 2, 10);
+    await page.getByTestId('fireworks').waitFor();
+    assert.ok(await page.getByTestId('next-level').isEnabled());
+    await until(() => page.getByTestId('fireworks').count(), 0);
+    await page.getByTestId('next-level').click();
+    await settled(page); // the new gems have poured in
+    assert.equal(await page.locator('[data-testid^=gem-]').count(), 64);
+    await tap(page, 0);
+    assert.equal(await page.getByTestId('selected').count(), 1);
+  },
+
+  'no fireworks after a loss, or if the phone asks for less movement': async ({ open }) => {
+    const lost = await open('/game/colors', {}, saved({ score: 0, moves: 1 }));
+    await tap(lost, 2, 10);
+    await lost.getByTestId('result').waitFor();
+    assert.equal(await lost.getByTestId('fireworks').count(), 0);
+    const calm = await open('/game/colors', { reducedMotion: 'reduce' }, saved({ score: 880, moves: 1 }));
+    await tap(calm, 2, 10);
+    await calm.getByTestId('result').waitFor();
+    assert.equal(await calm.getByTestId('fireworks').count(), 0);
+  },
+
   'losing a level offers another try and keeps earlier stars': async ({ open }) => {
     const page = await open('/game/colors', {}, { ...saved({ score: 0, moves: 1 }), ...stars(2) });
     await tap(page, 2, 10);
