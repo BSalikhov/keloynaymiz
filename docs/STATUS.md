@@ -8,13 +8,13 @@ Last updated: 2026-12-30
 - Checkers (Russian rules): against the computer, two on one phone, or a friend on another phone
 - 2048
 - Color match, 30 levels
-- Durak, with throwing in and passing on: against 1-3 computers, or 2-5 people on separate phones
+- Durak for 2-6, against computers or people on separate phones. Attackers throw in while the defender thinks, the
+  starter goes first, only the defender's neighbours attack, and passing on can be switched off
 - Playing with friends without internet, connected by scanning QR codes. Tried on real phones over a hotspot (Durak).
 
 ## Under way
 
-- Durak, in its own session: throwing in while the defender thinks, the starter's priority, up to 6 players with only
-  the defender's neighbours attacking, and match settings for the number of players and for passing.
+- Nothing.
 
 ## Next: the owner decides
 
@@ -25,6 +25,7 @@ Last updated: 2026-12-30
 ## Open questions for the owner
 
 - Durak: may you pass in the very first round? It is allowed now.
+- Durak: do the new rules (starter first, both after "Done") play as expected on real phones?
 - Does the Uzbek read naturally?
 - Do sounds work on an iPhone? It could not be tested.
 - Does checkers with a friend work on real phones?
