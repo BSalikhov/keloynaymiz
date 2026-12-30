@@ -1,4 +1,4 @@
-import type { Direction } from './rules';
+export type Direction = 'up' | 'down' | 'left' | 'right';
 
 const MIN_PX = 24;
 

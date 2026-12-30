@@ -1,7 +1,7 @@
 // 2048. Cells are 0-15, row by row from the top.
 import type { Rng } from '@/shared/rng';
+import type { Direction } from '@/shared/swipe';
 
-export type Direction = 'up' | 'down' | 'left' | 'right';
 export type Tile = { id: number; value: number; cell: number };
 export type Position = { tiles: Tile[]; score: number };
 export type State = Position & { nextId: number; won: boolean; prev: Position | null };

@@ -7,13 +7,13 @@ import { useFeedback } from '@/shared/feedback';
 import { HelpButton } from '@/shared/HelpButton';
 import { formatNumber, useText } from '@/shared/i18n';
 import { load, loadStats, recordStats, remove, save } from '@/shared/storage';
+import { swipeDirection, type Direction } from '@/shared/swipe';
 import { useTheme } from '@/shared/theme';
 import { Body, Button, Page } from '@/shared/ui';
 
 import { saveKey } from '../types';
 import { Grid, SLIDE_MS } from './Grid';
-import { isOver, isState, move, newGame, slide, toBoard, undo, type Direction, type State, type Tile } from './rules';
-import { swipeDirection } from './swipe';
+import { isOver, isState, move, newGame, slide, toBoard, undo, type State, type Tile } from './rules';
 
 export const GAME_ID = '2048';
 export const SAVE_VERSION = 1;
