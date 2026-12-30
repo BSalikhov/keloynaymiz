@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { games } from '@/games/registry';
 import { saveKey, type Game } from '@/games/types';
 import { formatNumber, useText } from '@/shared/i18n';
+import { InstallHint } from '@/shared/InstallHint';
 import { load, loadStats, type Stats } from '@/shared/storage';
 import { useTheme } from '@/shared/theme';
 import { Body, IconButton, Page } from '@/shared/ui';
@@ -68,6 +69,7 @@ export default function Home() {
       title={t('appName')}
       back={false}
       right={<IconButton testID="open-settings" label={t('settings')} symbol="⚙︎" onPress={() => router.push('/settings')} />}>
+      <InstallHint />
       <View style={styles.grid}>
         {games.map((g) => (
           <Tile key={g.id} game={g} progress={progress[g.id]} />
