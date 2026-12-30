@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 
+import { recolored, SPECKS } from './recolored.mjs';
+
 const background = (page) => page.getByTestId('screen').last().evaluate((el) => getComputedStyle(el).backgroundColor);
 const LIGHT = 'rgb(233, 239, 232)';
 const DARK = 'rgb(15, 24, 20)';
@@ -63,6 +65,20 @@ export default {
     const dark = await open('/', { colorScheme: 'dark' });
     await dark.getByTestId('tile-checkers').waitFor();
     assert.equal(await background(dark), DARK);
+  },
+
+  // Android browsers can recolor pages in dark mode, which turned Durak's white cards black.
+  'an Android phone that darkens pages by itself leaves the colors alone': async ({ open }) => {
+    const page = await open('/settings', { colorScheme: 'dark' });
+    for (const theme of ['system', 'light', 'dark']) {
+      await page.getByTestId(`theme-${theme}`).click();
+      const settings = await recolored(page); // the theme has just changed, with the app open
+      await page.goto(new URL('/', page.url()).href); // the pictures of all games, cards among them
+      await page.getByTestId('tile-durak').waitFor();
+      const home = await recolored(page);
+      assert.ok(settings < SPECKS && home < SPECKS, `theme ${theme}: settings ${settings}, home ${home}`);
+      await page.getByTestId('open-settings').click();
+    }
   },
 
   'sound can be switched off and is remembered': async ({ open }) => {

@@ -16,6 +16,7 @@ const head = `
     <link rel="manifest" href="${base}/manifest.json" />
     <link rel="apple-touch-icon" href="${base}/icons/apple-180.png" />
     <meta name="apple-mobile-web-app-title" content="Zerikma" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#E9EFE8" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0F1814" media="(prefers-color-scheme: dark)" />
     <style>

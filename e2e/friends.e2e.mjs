@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 
+import { recolored, SPECKS } from './recolored.mjs';
+
 const RANKS = ['6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 const card = (name) => 'shdc'.indexOf(name[0]) * 9 + RANKS.indexOf(name.slice(1));
 const cards = (names) => names.split(' ').filter(Boolean).map(card);
@@ -48,6 +50,17 @@ const nudge = (page) =>
   });
 
 export default {
+  'the code to scan stays black on white on an Android phone that darkens pages by itself': async ({ open }) => {
+    const page = await open('/game/durak', { colorScheme: 'dark' });
+    await door(page, 'Bek');
+    await page.getByTestId('create-game').click();
+    await page.getByTestId('add-friend').click();
+    const code = page.getByTestId('qr');
+    await code.waitFor({ timeout: 20000 });
+    await page.waitForTimeout(500); // the page has slid in
+    assert.ok((await recolored(page, code)) < SPECKS);
+  },
+
   'three phones play together; one drops out and comes back': async ({ open }) => {
     const host = await open('/game/durak');
     const anna = await open('/game/durak', { locale: 'ru-RU' });

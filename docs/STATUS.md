@@ -13,6 +13,8 @@ Last updated: 2026-12-30
 - Durak for 2-6, against computers or people on separate phones. Attackers throw in while the defender thinks, the
   starter goes first (the others wait for "Done"; no person is ever skipped), only the defender's neighbours attack (or everyone, a match setting), and passing on can be
   switched off. Cards in 3D that turn over, lean and cast shadows
+- The same colors on Android as on the iPhone: Android browsers with a dark mode of their own no longer turn white cards
+  and QR codes black (the page says it handles dark itself)
 - Playing with friends without internet, connected by scanning QR codes. Tried on real phones over a hotspot (Durak).
 - Playing Durak and checkers over the internet with friends, by link or code, with a notification that calls back whoever
   closes the app during a game. The game server runs on the owner's free Cloudflare account and is updated by each push to
@@ -42,6 +44,8 @@ Last updated: 2026-12-30
 ## Open questions for the owner
 
 - Durak: may you pass in the very first round? It is allowed now.
+- Are the cards and the QR code now white on the Android phone? Tested only in Chromium with its forced dark mode. If not:
+  which browser? Some versions of Samsung Internet may ignore the page's wish.
 - Durak: do the new rules (starter first, both after "Done") play as expected on real phones?
 - Color match: do the new sounds please? They were made and measured, but nobody has listened to them yet.
 - Color match: does it run smoothly on real phones, and are the levels still neither too easy nor too hard?

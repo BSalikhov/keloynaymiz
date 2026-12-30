@@ -18,6 +18,12 @@ function Screens() {
     if (Platform.OS === 'web') document.documentElement.lang = language; // for screen readers and translators
   }, [language]);
 
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    // Android browsers recolor dark pages unless told not to ("only"): white cards turned black.
+    document.querySelector('meta[name=color-scheme]')?.setAttribute('content', theme.dark ? 'only dark' : 'only light');
+  }, [theme.dark]);
+
   return (
     <>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
