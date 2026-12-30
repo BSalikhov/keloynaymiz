@@ -9,14 +9,24 @@ import { CARD_RATIO, CardBack, cardId, CardView, Suit, useCardName } from './Car
 import { suitOf, type Card, type Pair } from './rules';
 import { middle, useSpots, type Rect } from './spots';
 
+const FELT = '#2B6B53';
+const FELT_EDGE = '#1D4B3A';
+const PILE_MOST = 9; // backs drawn in the beaten pile; more would not show
 const FLY_MS = 280;
 export const LEAVE_MS = 380;
 
-/** Where the cards go when a round ends: to whoever took them, or off the table. */
+/** Where the cards go when a round ends: to whoever took them, or to the beaten pile. */
 export type Leaving = { to: string } | null;
 
 /** A card on the table. It flies in from `from`, and away when the round is over. */
-function Played(props: { card: Card; width: number; trump: boolean; from: Rect | string | null; leaving: Leaving; tilt: number }) {
+function Played(props: {
+  card: Card;
+  width: number;
+  trump: boolean;
+  from: Rect | string | null;
+  leaving: Leaving;
+  tilt: number;
+}) {
   const { card, width, trump, from, leaving, tilt } = props;
   const spots = useSpots();
   const still = useReducedMotion();
@@ -61,11 +71,12 @@ function Played(props: { card: Card; width: number; trump: boolean; from: Rect |
       if (!current || !now) return;
       const timing = { duration: still ? 0 : LEAVE_MS, easing: Easing.in(Easing.cubic) };
       const here = middle(now);
-      const there = goal ? middle(goal) : { x: here.x + 500, y: here.y - 60 }; // no such place: off to the side
+      if (!goal) return;
+      const there = middle(goal);
       x.set(withTiming(there.x - here.x, timing));
       y.set(withTiming(there.y - here.y, timing));
-      turn.set(withTiming(goal ? 0 : 40 + tilt * 5, timing));
-      if (goal) scale.set(withTiming(0.4, timing));
+      turn.set(withTiming(tilt * 20, timing));
+      scale.set(withTiming(0.3, timing));
     });
     return () => {
       current = false;
@@ -96,8 +107,10 @@ export function Table(props: {
   /** Shown when the person can pass the attack on. */
   onPass: (() => void) | null;
   over: 'pass' | 'table' | null;
+  /** How many cards have been beaten and put aside. */
+  beaten: number;
 }) {
-  const { table, trumpCard, deckCount, from, leaving, onPass, over } = props;
+  const { table, trumpCard, deckCount, from, leaving, onPass, over, beaten } = props;
   const t = useText();
   const spots = useSpots();
   const nameOf = useCardName();
@@ -113,18 +126,24 @@ export function Table(props: {
   const tiltOf = (card: Card) => ((card * 7) % 5) - 2; // nobody puts cards down quite straight
 
   return (
-    <View style={styles.row}>
-      <View ref={spots.at('deck')} testID="trump" role="img" aria-label={`${t('trump')}: ${nameOf(trumpCard)}`} style={styles.deck}>
+    <View testID="felt" style={[styles.row, { borderColor: over === 'table' ? '#FFC93C' : FELT_EDGE }]}>
+      <View
+        ref={spots.at('deck')}
+        testID="trump"
+        role="img"
+        aria-label={`${t('trump')}: ${nameOf(trumpCard)}`}
+        style={styles.deck}
+      >
         {deckCount > 0 ? (
           <View testID="trump-card">
-            <CardView card={trumpCard} width={58} trump />
+            <CardView card={trumpCard} width={52} trump />
           </View>
         ) : (
-          <Suit suit={trump} size={44} color={trump === 0 || trump === 3 ? colors.text : undefined} />
+          <Suit suit={trump} size={44} color={trump === 0 || trump === 3 ? '#FFFFFF' : '#FF8A9F'} />
         )}
         <View style={styles.pile}>
           {deckCount > 1 && <CardBack width={16} />}
-          <Text testID="deck-count" style={{ color: colors.text, fontFamily: display, fontSize: 15 }}>
+          <Text testID="deck-count" style={{ color: '#FFFFFF', fontFamily: display, fontSize: 15 }}>
             {deckCount}
           </Text>
         </View>
@@ -132,44 +151,94 @@ export function Table(props: {
       <View
         ref={spots.at('table')}
         testID="table"
-        style={[styles.area, { borderColor: over === 'table' ? colors.accent : 'transparent' }]}
-        onLayout={(e) => setArea({ width: e.nativeEvent.layout.width - 4, height: e.nativeEvent.layout.height - 4 })}>
+        style={styles.area}
+        onLayout={(e) => setArea({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+      >
         {area.width > 0 &&
           table.map((p) => (
             <View key={p.attack} style={pairSize}>
-              <Played card={p.attack} width={width} trump={suitOf(p.attack) === trump} from={from} leaving={leaving} tilt={tiltOf(p.attack)} />
+              <Played
+                card={p.attack}
+                width={width}
+                trump={suitOf(p.attack) === trump}
+                from={from}
+                leaving={leaving}
+                tilt={tiltOf(p.attack)}
+              />
               {p.beat !== null && (
                 <View style={{ position: 'absolute', left: width * 0.32, top: width * 0.2 }}>
-                  <Played card={p.beat} width={width} trump={suitOf(p.beat) === trump} from={from} leaving={leaving} tilt={tiltOf(p.beat)} />
+                  <Played
+                    card={p.beat}
+                    width={width}
+                    trump={suitOf(p.beat) === trump}
+                    from={from}
+                    leaving={leaving}
+                    tilt={tiltOf(p.beat)}
+                  />
                 </View>
               )}
             </View>
           ))}
       </View>
-      {onPass && (
-        <View ref={spots.at('pass')} style={styles.passSpace}>
-          <Pressable
-            testID="pass-zone"
-            role="button"
-            aria-label={t('passOn')}
-            onPress={onPass}
-            style={[
-              styles.pass,
-              { borderColor: colors.accent, backgroundColor: over === 'pass' ? colors.accent : colors.surface },
-              over === 'pass' && styles.passOver,
-            ]}>
-            <Text style={[styles.arrow, { color: over === 'pass' ? colors.onAccent : colors.accent }]}>➜</Text>
-            <Text style={[styles.passText, { color: over === 'pass' ? colors.onAccent : colors.text }]}>{t('passOn')}</Text>
-          </Pressable>
+      <View style={[styles.side, onPass && styles.sideWide]}>
+        <View ref={spots.at('discard')} style={styles.discard}>
+          {beaten > 0 && (
+            <View testID="discard" role="img" aria-label={`${t('beaten')}: ${beaten}`} style={styles.discard}>
+              {Array.from({ length: Math.min(PILE_MOST, Math.ceil(beaten / 2)) }, (_, i) => (
+                <View
+                  key={i}
+                  style={[
+                    styles.beaten,
+                    {
+                      transform: [
+                        { translateX: ((i * 5) % 7) - 3 },
+                        { translateY: ((i * 3) % 5) - 2 },
+                        { rotate: `${((i * 47) % 70) - 35}deg` },
+                      ],
+                    },
+                  ]}
+                >
+                  <CardBack width={20} />
+                </View>
+              ))}
+            </View>
+          )}
         </View>
-      )}
+        {onPass && (
+          <View ref={spots.at('pass')} style={styles.passSpace}>
+            <Pressable
+              testID="pass-zone"
+              role="button"
+              aria-label={t('passOn')}
+              onPress={onPass}
+              style={[
+                styles.pass,
+                { borderColor: colors.accent, backgroundColor: over === 'pass' ? colors.accent : colors.surface },
+                over === 'pass' && styles.passOver,
+              ]}
+            >
+              <Text style={[styles.arrow, { color: over === 'pass' ? colors.onAccent : colors.accent }]}>➜</Text>
+              <Text style={[styles.passText, { color: over === 'pass' ? colors.onAccent : colors.text }]}>{t('passOn')}</Text>
+            </Pressable>
+          </View>
+        )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flex: 1, minHeight: 0, flexDirection: 'row', gap: 6 },
-  deck: { width: 58, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  row: {
+    flex: 1,
+    minHeight: 0,
+    flexDirection: 'row',
+    gap: 4,
+    padding: 6,
+    borderRadius: 20,
+    borderWidth: 3,
+    backgroundColor: FELT,
+  },
+  deck: { width: 54, alignItems: 'center', justifyContent: 'center', gap: 6 },
   pile: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   area: {
     flex: 1,
@@ -178,12 +247,22 @@ const styles = StyleSheet.create({
     alignContent: 'center',
     justifyContent: 'center',
     gap: 6,
-    borderWidth: 2,
-    borderRadius: 16,
-    borderStyle: 'dashed',
   },
-  passSpace: { width: 72, justifyContent: 'center' },
-  pass: { height: 118, borderWidth: 2, borderStyle: 'dashed', borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 2, padding: 2 },
+  side: { width: 36, alignItems: 'center', gap: 6 },
+  sideWide: { width: 70 },
+  discard: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+  beaten: { position: 'absolute' },
+  passSpace: { flex: 1, width: '100%', justifyContent: 'center', paddingBottom: 24 },
+  pass: {
+    height: 112,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    padding: 2,
+  },
   passOver: { transform: [{ scale: 1.08 }] },
   arrow: { fontSize: 24, lineHeight: 30 },
   passText: { fontSize: 12, lineHeight: 16, fontWeight: '600', textAlign: 'center' },

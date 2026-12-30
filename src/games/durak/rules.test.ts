@@ -49,6 +49,28 @@ describe('the deal', () => {
   });
 });
 
+describe('the limit of five', () => {
+  const start = () => deal(['h6 cA cK cQ cJ c10', 'h9 dK dQ dJ d10 d9', 'c6 c7 c8 c9 h7 h8'], 's6 s7 s8 s9 s10 sJ d6 d7 d8 hK hA', { discard: [], firstRound: true, limit: 5 });
+  // The helper discards unnamed cards, so put the rest in the deck instead.
+  const full = () => {
+    const s = start();
+    const named = new Set([...s.hands.flat(), ...s.deck]);
+    return { ...s, deck: [...s.deck, ...DECK.filter((c) => !named.has(c))] };
+  };
+  test('holds until something has been beaten and put aside', () => {
+    const taken = play(full(), attack('h6'), TAKE);
+    const next = taken.table.length ? play(taken, PASS) : taken;
+    expect(next.discard).toEqual([]);
+    expect(next.limit).toBe(5);
+  });
+  test('ends with the first beaten round', () => {
+    let s = play(full(), attack('h6'), beat('h9'));
+    while (s.table.length) s = play(s, PASS);
+    expect(s.discard).toHaveLength(2);
+    expect(s.limit).toBe(6);
+  });
+});
+
 describe('beating', () => {
   const hand = 's7 sA h8 h10 d7 dK';
   test('a higher card of the suit, or any trump', () => {

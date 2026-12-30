@@ -184,7 +184,7 @@ export default {
     await page.getByTestId('take').waitFor();
     const before = await page.getByTestId('card-h7').boundingBox();
     await drag(page, 'card-h7', 'table-d9'); // too low
-    await drag(page, 'card-dA', 'seat-1'); // nowhere
+    await drag(page, 'card-dA', 'card-s8'); // still in the hand
     await page.waitForTimeout(700);
     assert.equal((await hand(page)).length, 3);
     const after = await page.getByTestId('card-h7').boundingBox();
@@ -196,6 +196,57 @@ export default {
     const page = await open('/game/durak', {}, saved(['h6 cA', 'h9 dK'], { deck: 's6 c7 c8' }));
     await drag(page, 'card-h6', 'table');
     await until(() => table(page), (t) => t.includes('h6'));
+  },
+
+  'a short pull upwards is enough to play': async ({ open }) => {
+    const page = await open('/game/durak', {}, saved(['h6 cA', 'h9 dK'], { deck: 's6 c7 c8' }));
+    const box = await page.getByTestId('card-h6').boundingBox();
+    await page.mouse.move(box.x + 20, box.y + 50);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 22, box.y - 5, { steps: 6 });
+    await page.mouse.up();
+    await until(() => table(page), (t) => t.includes('h6'));
+  },
+
+  'a card of the same rank dropped on the table passes': async ({ open }) => {
+    const page = await open('/game/durak', {}, saved(['d8 h7 dA', 'cA cK cQ', 'c6 c7 c9'], { deck: 's6 sQ', table: [['h8']], attacker: 2, defender: 0, limit: 3 }));
+    await drag(page, 'card-d8', 'table-h8');
+    await until(() => store(page, 'save:durak'), (s) => s.data.state.defender === 1);
+  },
+
+  'beaten cards lie face down at the right of the table': async ({ open }) => {
+    const page = await open('/game/durak', {}, saved(['h6 cA', 'h9 dK'], { deck: 's6 c7 c8' }));
+    const pile = await page.getByTestId('discard').boundingBox();
+    const felt = await page.getByTestId('felt').boundingBox();
+    const area = await page.getByTestId('table').boundingBox();
+    assert.ok(pile.x >= area.x + area.width - 1 && pile.x + pile.width <= felt.x + felt.width);
+    // Nothing beaten yet: no pile.
+    await page.getByTestId('new-game').click();
+    await page.getByTestId('confirm-new').click();
+    await page.getByTestId('start').click();
+    await page.getByTestId('felt').waitFor();
+    assert.equal(await page.getByTestId('discard').count(), 0);
+  },
+
+  'the table is big and reaches down to the hand': async ({ open }) => {
+    for (const [viewport, least] of [[{ width: 390, height: 844 }, 0.5], [{ width: 320, height: 568 }, 0.38]]) {
+      const page = await open('/game/durak', { viewport }, saved(['h6 cA', 'h9 dK'], { deck: 's6 c7 c8' }));
+      const felt = await page.getByTestId('felt').boundingBox();
+      const mine = await page.getByTestId('card-h6').boundingBox();
+      assert.ok(felt.height >= viewport.height * least, `felt ${felt.height}`);
+      assert.ok(mine.y - (felt.y + felt.height) <= 36, `gap ${mine.y - felt.y - felt.height}`);
+      const size = await page.getByTestId('status').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      assert.ok(size <= 12);
+    }
+  },
+
+  'my cards are smaller and paler while others play': async ({ open }) => {
+    const page = await open('/game/durak', {}, saved(['h6 cA cK', 'h9 dK d7'], { deck: 's6 c7 c8' }));
+    const look = () => page.getByTestId('hand').evaluate((el) => [Number(getComputedStyle(el).opacity), el.getBoundingClientRect().width / el.offsetWidth]);
+    assert.deepEqual(await look(), [1, 1]);
+    await tap(page, 'h6');
+    const [opacity, scale] = await until(look, ([o]) => o <= 0.71);
+    assert.ok(opacity >= 0.69 && scale < 0.95, `${opacity} ${scale}`);
   },
 
   'a card rises when touched': async ({ open }) => {

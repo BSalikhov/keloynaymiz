@@ -100,8 +100,10 @@ Internet play, accounts, ads, purchases, leaderboards, cloud backup.
 - The bottom card sets trumps. The lowest trump attacks first; if nobody holds
   a trump, the first attacker is random.
 - Everyone except the defender may throw in cards matching a rank on the table.
-- At most 6 attack cards per round (5 in the first), and never more than the
-  defender held when the round began. **(call)**
+- At most 6 attack cards per round, but 5 until something has been beaten and put
+  aside, and never more than the defender held when the round began.
+- Beaten cards lie face down at the right of the table. The person's cards step
+  back (smaller, 70% opacity) while others play.
 - Defender beats everything: cards are discarded and the defender attacks next.
   Defender takes: they pick up the table and miss their attack.
 - Hands refill to 6: attacker first, then others clockwise, defender last.

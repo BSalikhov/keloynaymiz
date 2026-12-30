@@ -20,6 +20,7 @@ type Shared = {
   /** The defender has given up; the others may still add cards. */
   taking: boolean;
   passed: boolean[];
+  /** Nothing has been beaten and put aside yet, so a round is held to five cards. */
   firstRound: boolean;
   /** Most attack cards allowed this round. */
   limit: number;
@@ -153,6 +154,8 @@ function endRound(s: State): State {
   const now = { hands, deck };
   const nextAttacker = taking || isOut(now, defender) ? nextIn(now, defender) : defender;
   const nextDefender = nextIn(now, nextAttacker);
+  const discard = taking ? s.discard : [...s.discard, ...shown];
+  const firstRound = discard.length === 0;
   return {
     ...s,
     hands,
@@ -164,9 +167,9 @@ function endRound(s: State): State {
     turn: nextAttacker,
     taking: false,
     passed: hands.map(() => false),
-    firstRound: false,
-    limit: Math.min(HAND, hands[nextDefender].length),
-    discard: taking ? s.discard : [...s.discard, ...shown],
+    firstRound,
+    limit: Math.min(firstRound ? FIRST_LIMIT : HAND, hands[nextDefender].length),
+    discard,
     last: { table, taken: taking, defender },
   };
 }

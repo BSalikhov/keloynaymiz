@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { CARD_RATIO, cardId, CardView, useCardName } from './CardView';
 import { rankOf, suitOf, type Card } from './rules';
@@ -23,11 +31,12 @@ function inOrder(hand: Card[], trump: number): Card[] {
   return [...hand].sort((a, b) => place(a) - place(b));
 }
 
+/** Where a dragged card is: the finger in the window, and how far up it has been pulled. */
+export type Drag = { x: number; y: number; up: number };
 type Moves = {
   onTap(card: Card): void;
-  /** While a card is dragged; coordinates are of the finger, in the window. */
-  onDrag(card: Card, x: number, y: number): void;
-  onDrop(card: Card, x: number, y: number): void;
+  onDrag(card: Card, at: Drag): void;
+  onDrop(card: Card, at: Drag): void;
 };
 
 function HandCard(props: {
@@ -40,6 +49,8 @@ function HandCard(props: {
   disabled: boolean;
   canDrag: boolean;
   raised: boolean;
+  /** Width of the hand before any shrinking. */
+  space: number;
   /** Where a new card comes from, and how long it waits; null puts it straight in place. */
   entrance: { from: string; delay: number } | null;
   moves: Moves;
@@ -73,8 +84,9 @@ function HandCard(props: {
       seen.set(1);
       if (!from || !hand) return;
       const start = middle(from);
-      x.set(start.x - hand.x - width / 2);
-      y.set(start.y - hand.y - (width * CARD_RATIO) / 2);
+      const shrunk = hand.width / props.space;
+      x.set((start.x - hand.x) / shrunk - width / 2);
+      y.set((start.y - hand.y) / shrunk - (width * CARD_RATIO) / 2);
       x.set(withDelay(entrance.delay, withTiming(props.x, timing)));
       y.set(withDelay(entrance.delay, withTiming(props.y, timing)));
     });
@@ -108,11 +120,11 @@ function HandCard(props: {
       dragged.current = true;
       dx.set(e.translationX);
       dy.set(e.translationY);
-      moves.onDrag(card, e.absoluteX, e.absoluteY);
+      moves.onDrag(card, { x: e.absoluteX, y: e.absoluteY, up: -e.translationY });
     },
     onFinalize: (e) => {
       if (!dragged.current) return;
-      moves.onDrop(card, e.absoluteX, e.absoluteY);
+      moves.onDrop(card, { x: e.absoluteX, y: e.absoluteY, up: -dy.get() });
       // If the drop is good, the card is on the table before this shows.
       setTimeout(comeBack, 60);
     },
@@ -129,7 +141,10 @@ function HandCard(props: {
 
   return (
     <GestureDetector gesture={pan} touchAction="none">
-      <Animated.View ref={spots.at(`card-${card}`)} style={[styles.card, { width, height: width * CARD_RATIO, zIndex: held ? 50 : 1 }, position]}>
+      <Animated.View
+        ref={spots.at(`card-${card}`)}
+        style={[styles.card, { width, height: width * CARD_RATIO, zIndex: held ? 50 : 1 }, position]}
+      >
         <Pressable
           testID={`card-${cardId(card)}`}
           role="button"
@@ -142,7 +157,8 @@ function HandCard(props: {
           onPress={() => {
             if (dragged.current) dragged.current = false;
             else moves.onTap(card);
-          }}>
+          }}
+        >
           <CardView card={card} width={width} trump={trump} dim={dim} />
         </Pressable>
       </Animated.View>
@@ -157,6 +173,8 @@ export function Hand(
     trump: number;
     playable: Set<Card> | null;
     canDrag: boolean;
+    /** Whether it is the person's turn; otherwise the cards step back. */
+    active: boolean;
     raised: Card | null;
     /** Deal the first hand from the deck too, rather than just showing it. */
     dealFirst: boolean;
@@ -164,10 +182,20 @@ export function Hand(
     pickedUp: Card[];
   } & Moves,
 ) {
-  const { hand, trump, playable, canDrag, raised, dealFirst, pickedUp, ...moves } = props;
+  const { hand, trump, playable, canDrag, active, raised, dealFirst, pickedUp, ...moves } = props;
   const spots = useSpots();
   const [space, setSpace] = useState(0);
   const [first] = useState(() => new Set(dealFirst ? [] : hand));
+
+  const calm = useReducedMotion();
+  const front = useSharedValue(active ? 1 : 0);
+  useEffect(() => {
+    front.set(withTiming(active ? 1 : 0, { duration: calm ? 0 : 200 }));
+  }, [active, calm, front]);
+  const stance = useAnimatedStyle(() => ({
+    opacity: 0.7 + 0.3 * front.get(),
+    transform: [{ scale: 0.84 + 0.16 * front.get() }],
+  }));
 
   const fit = (look: typeof ROOMY) => {
     const width = Math.min(look.width, space / look.share);
@@ -181,10 +209,12 @@ export function Hand(
   const rowStep = height * 0.52;
 
   return (
-    <View
+    <Animated.View
       ref={spots.at('hand')}
-      style={{ height: space ? height + LIFT + rowStep * (rowCount - 1) : 90 }}
-      onLayout={(e) => setSpace(e.nativeEvent.layout.width)}>
+      testID="hand"
+      style={[{ height: space ? height + LIFT + rowStep * (rowCount - 1) : 90, transformOrigin: 'bottom' }, stance]}
+      onLayout={(e) => setSpace(e.nativeEvent.layout.width)}
+    >
       {space > 0 &&
         inOrder(hand, trump).map((card, i) => {
           const row = Math.floor(i / inRow);
@@ -204,12 +234,20 @@ export function Hand(
               disabled={!can}
               canDrag={canDrag && can}
               raised={raised === card}
-              entrance={first.has(card) ? null : { from: pickedUp.includes(card) ? 'hand' : 'deck', delay: pickedUp.includes(card) ? 0 : (i % 6) * DEAL_GAP_MS }}
+              space={space}
+              entrance={
+                first.has(card)
+                  ? null
+                  : {
+                      from: pickedUp.includes(card) ? 'hand' : 'deck',
+                      delay: pickedUp.includes(card) ? 0 : (i % 6) * DEAL_GAP_MS,
+                    }
+              }
               moves={moves}
             />
           );
         })}
-    </View>
+    </Animated.View>
   );
 }
 

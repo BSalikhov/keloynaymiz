@@ -11,7 +11,7 @@ import { saveKey } from '../types';
 import { chooseAction } from './ai';
 import { CardBack } from './CardView';
 import { EndDialog } from './EndDialog';
-import { Hand } from './Hand';
+import { Hand, type Drag } from './Hand';
 import {
   act,
   beats,
@@ -32,6 +32,7 @@ const KEY = saveKey(GAME_ID);
 const THINK_MS = 750;
 const FAST_MS = 350; // once the person is out
 const WRONG_MS = 1500;
+const PULL = 36; // pulling a card up this far puts it on the table
 const LIFT_MS = 90; // a tapped card comes up before it flies
 const ROUND_MS = 1300; // how long a finished round stays on the table
 
@@ -60,7 +61,7 @@ export function Play(props: {
   const [over, setOver] = useState<'pass' | 'table' | null>(null); // what a dragged card is held above
   const [passing, setPassing] = useState(false); // the pass spot was tapped; a card is to be chosen
   const [closed, setClosed] = useState(false); // the final dialog was put away
-  const zones = useRef<{ pass: Rect | null; table: Rect | null; asked: boolean }>({ pass: null, table: null, asked: false });
+  const zones = useRef<{ pass: Rect | null; asked: boolean }>({ pass: null, asked: false });
   const [asking, setAsking] = useState(false);
   const [either, setEither] = useState<Card | null>(null); // a trump that could beat or be passed on
   const [wrong, setWrong] = useState(0); // counts wrong cards; back to 0 once the message has been read
@@ -112,7 +113,7 @@ export function Play(props: {
   useEffect(() => {
     if (!closing) return;
     const away = setTimeout(
-      () => setLeaving({ to: closing.taken ? (closing.defender === ME ? 'hand' : `seat-${closing.defender}`) : 'nowhere' }),
+      () => setLeaving({ to: closing.taken ? (closing.defender === ME ? 'hand' : `seat-${closing.defender}`) : 'discard' }),
       ROUND_MS - LEAVE_MS,
     );
     const timer = setTimeout(() => {
@@ -169,19 +170,19 @@ export function Play(props: {
   const fly = (action: Action, card: Card, wait = LIFT_MS) =>
     setTimeout(() => void spots.find(`card-${card}`).then((origin) => person(action, origin)), wait);
 
-  const drag = (card: Card, x: number, y: number) => {
+  const drag = (card: Card, { x, y, up }: Drag) => {
     const z = zones.current;
     if (!z.asked) {
       z.asked = true;
       setEither(null);
-      void Promise.all([spots.find('pass'), spots.find('table')]).then(([pass, table]) => Object.assign(z, { pass, table }));
+      void spots.find('pass').then((pass) => (z.pass = pass));
     }
-    const above = holds(z.pass, x, y, 8) ? 'pass' : holds(z.table, x, y) ? 'table' : null;
+    const above = holds(z.pass, x, y, 8) ? 'pass' : up > PULL ? 'table' : null;
     if (above !== over) setOver(above);
   };
 
-  const drop = (card: Card, x: number, y: number) => {
-    const { pass, table } = zones.current;
+  const drop = (card: Card, { x, y, up }: Drag) => {
+    const { pass } = zones.current;
     zones.current.asked = false;
     setOver(null);
     if (!myTurn || asking) return;
@@ -191,17 +192,19 @@ export function Play(props: {
       else setWrong((n) => n + 1);
       return;
     }
-    if (!holds(table, x, y)) return;
+    if (up <= PULL) return;
     if (!defending) {
       if (can('attack')) fly({ type: 'attack', card }, card, 0);
       return;
     }
     // On an attacking card it must beat that one; elsewhere on the table, any will do.
+    // A card of the same rank that beats nothing is meant as a pass.
     const open = view.table.filter((p) => p.beat === null).map((p) => p.attack);
     void Promise.all(open.map((c) => spots.find(`table-${c}`))).then((places) => {
       const on = open.find((_, i) => holds(places[i], x, y));
       const fits = on === undefined ? can('beat') : beats(card, on, suitOf(view.trumpCard));
       if (fits) fly({ type: 'beat', card, on }, card, 0);
+      else if (can('passOn')) fly({ type: 'passOn', card }, card, 0);
       else setWrong((n) => n + 1);
     });
   };
@@ -287,6 +290,7 @@ export function Play(props: {
           leaving={leaving}
           onPass={passable.length ? tapPass : null}
           over={over ?? (passing ? 'pass' : null)}
+          beaten={view.discard.length}
         />
 
         <Body testID="status" style={styles.status}>
@@ -298,6 +302,7 @@ export function Play(props: {
           trump={suitOf(view.trumpCard)}
           playable={playable}
           canDrag={myTurn && !asking}
+          active={myTurn}
           raised={either}
           dealFirst={dealt}
           pickedUp={pickedUp}
@@ -365,13 +370,13 @@ export function Play(props: {
 }
 
 const styles = StyleSheet.create({
-  area: { flex: 1, gap: 10 },
+  area: { flex: 1, gap: 6 },
   row: { flexDirection: 'row', gap: 8 },
   half: { flex: 1, paddingHorizontal: 8 },
-  seat: { flex: 1, borderWidth: 2, paddingVertical: 6, paddingHorizontal: 2, gap: 2, alignItems: 'center' },
+  seat: { flex: 1, borderWidth: 2, paddingVertical: 3, paddingHorizontal: 2, alignItems: 'center' },
   seatCards: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   count: { fontSize: 16, lineHeight: 24 },
-  name: { fontSize: 12, lineHeight: 16, textAlign: 'center' },
-  status: { textAlign: 'center', minHeight: 24 },
+  name: { fontSize: 12, lineHeight: 15, textAlign: 'center' },
+  status: { textAlign: 'center', fontSize: 12, lineHeight: 14 },
   ask: { gap: 10 },
 });
