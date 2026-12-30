@@ -144,62 +144,75 @@ export function Match(
 
   return (
     <>
-      <View style={styles.status}>
-        {end === null ? (
-          <Body testID="status">{statusOf((going?.next ?? update).table.board)}</Body>
-        ) : (
-          <Text testID="result" role="alert" style={[styles.result, { color: colors.text, fontFamily: display }]}>
-            {t(resultText(end, shared ? null : mine))}
-          </Text>
-        )}
+      <View style={styles.game}>
+        <View style={styles.above}>
+          {end === null ? (
+            <Body testID="status">{statusOf((going?.next ?? update).table.board)}</Body>
+          ) : (
+            <Text testID="result" role="alert" style={[styles.result, { color: colors.text, fontFamily: display }]}>
+              {t(resultText(end, shared ? null : mine))}
+            </Text>
+          )}
+        </View>
+        <BoardView
+          pieces={pieces}
+          flipped={!shared && mine === 'b'}
+          slide={going?.slide ?? null}
+          selected={picked ? (reached ?? picked.from) : null}
+          targets={canTap ? fitting.map((m) => m.path[step]) : []}
+          must={canTap && mustCapture && !picked ? [...new Set(moves.map((m) => m.from))] : []}
+          last={picked ? [] : last}
+          faded={takenSoFar}
+          onTap={tap}
+        />
+        <View style={styles.below}>
+          {asking && end === null ? (
+            <>
+              <Body testID="quit-question">{quit.question}</Body>
+              <View style={styles.row}>
+                <Button quiet testID="cancel-new" label={t('keepPlaying')} onPress={() => setAsking(false)} style={styles.share} />
+                <Button testID="confirm-new" label={quit.confirm} onPress={quit.run} style={styles.share} />
+              </View>
+            </>
+          ) : (
+            <>
+              {end !== null && again === null && (
+                <Body muted testID="wait-host" style={styles.wait}>
+                  {t('waitHost')}
+                </Body>
+              )}
+              <View style={styles.row}>
+                <Button
+                  quiet={end === null || again !== undefined}
+                  testID="new-game"
+                  label={end === null ? quit.label : exit.label}
+                  onPress={() => (end === null ? setAsking(true) : exit.run())}
+                  style={styles.half}
+                />
+                {end !== null && again && <Button testID="play-again" label={t('newGame')} onPress={again} style={styles.half} />}
+              </View>
+            </>
+          )}
+        </View>
       </View>
-      <BoardView
-        pieces={pieces}
-        flipped={!shared && mine === 'b'}
-        slide={going?.slide ?? null}
-        selected={picked ? (reached ?? picked.from) : null}
-        targets={canTap ? fitting.map((m) => m.path[step]) : []}
-        must={canTap && mustCapture && !picked ? [...new Set(moves.map((m) => m.from))] : []}
-        last={picked ? [] : last}
-        faded={takenSoFar}
-        onTap={tap}
-      />
-      {asking && end === null ? (
-        <View style={styles.ask}>
-          <Body>{quit.question}</Body>
-          <View style={styles.row}>
-            <Button quiet testID="cancel-new" label={t('keepPlaying')} onPress={() => setAsking(false)} style={styles.half} />
-            <Button testID="confirm-new" label={quit.confirm} onPress={quit.run} style={styles.half} />
-          </View>
-        </View>
-      ) : (
-        <View style={styles.row}>
-          <Button
-            quiet={end === null || again !== undefined}
-            testID="new-game"
-            label={end === null ? quit.label : exit.label}
-            onPress={() => (end === null ? setAsking(true) : exit.run())}
-            style={styles.half}
-          />
-          {end !== null && again && <Button testID="play-again" label={t('newGame')} onPress={again} style={styles.half} />}
-        </View>
-      )}
-      {end !== null && again === null && (
-        <Body muted style={styles.wait}>
-          {t('waitHost')}
-        </Body>
-      )}
       {pause && end === null && <View style={styles.pause}>{pause}</View>}
     </>
   );
 }
 
+/** How far the board reaches into the page's side margins of 16. */
+const WIDER = 12;
+
 const styles = StyleSheet.create({
-  status: { minHeight: 32, alignItems: 'center', justifyContent: 'center' },
+  game: { flex: 1, marginHorizontal: -WIDER },
+  // The board sits between two equal parts. Their least heights hold the most they ever show, so it never moves.
+  above: { flex: 1, minHeight: 40, paddingHorizontal: WIDER, paddingBottom: 8, alignItems: 'center', justifyContent: 'flex-end' },
+  below: { flex: 1, minHeight: 120, paddingHorizontal: WIDER, paddingTop: 12, gap: 12, justifyContent: 'flex-end' },
   result: { fontSize: 22, lineHeight: 32 },
-  ask: { gap: 12 },
   row: { flexDirection: 'row', gap: 12 },
   wait: { textAlign: 'center' },
   pause: { position: 'absolute', inset: 0, zIndex: 100 },
   half: { flex: 1, paddingHorizontal: 8 },
+  // The longer label gets more room, so that both stay on one line on a small phone.
+  share: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', paddingHorizontal: 6 },
 });

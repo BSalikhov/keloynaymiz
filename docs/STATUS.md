@@ -5,7 +5,8 @@ Last updated: 2026-12-30
 ## Done and live
 
 - Home screen, settings, saving, offline use, light and dark, English, Russian, Uzbek
-- Checkers (Russian rules): against the computer, two on one phone, or a friend on another phone
+- Checkers (Russian rules): against the computer, two on one phone, or a friend on another phone. The board is
+  nearly as wide as the phone and sits in the middle, within reach of the thumb
 - 2048. "New game" asks in a dialog over the board before a game under way is given up
 - Color match, 30 levels, with stones in 3D, power gems (fire, lightning, rainbow crystal), its own sounds,
   animations, and fireworks when a level is won
@@ -49,6 +50,7 @@ Last updated: 2026-12-30
 - Does the Uzbek read naturally?
 - Do sounds work on an iPhone? It could not be tested.
 - Does checkers with a friend work on real phones?
+- Checkers: is the board now easy to reach, and are the squares at the edges easy to tap?
 
 ## Known small problems
 

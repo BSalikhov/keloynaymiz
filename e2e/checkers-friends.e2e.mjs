@@ -120,4 +120,50 @@ export default {
     await host.getByTestId('take-over-1').click();
     await until(() => status(host), (s) => s === 'Your move' || s === 'You must capture');
   },
+
+  'on small phones the end of a game fits, and the board stays put': async ({ open }) => {
+    const state = { board: { pieces: pieces('c3 a1', 'd4'), turn: 'w', quiet: 0, seen: [] }, white: 0 };
+    const players = [{ id: 'h', name: 'Bek', kind: 'host' }, { id: 'a', name: 'Anna', kind: 'friend' }];
+    const play = async (locale) => {
+      const small = { viewport: { width: 320, height: 568 }, locale };
+      const host = await open('/game/checkers', small, {
+        me: { v: 1, data: { id: 'h', name: 'Bek' } },
+        'friends:checkers': { v: 1, data: { state, level: 'easy', players } },
+      });
+      const anna = await open('/game/checkers', small, { me: { v: 1, data: { id: 'a', name: 'Anna' } } });
+      await host.getByTestId('friends').click();
+      await host.getByTestId('continue-friends').click();
+
+      // While Anna is away, the cover lies over the whole game.
+      const cover = await host.getByTestId('waiting').evaluate((el) => {
+        const inside = (id) => {
+          const b = document.querySelector(`[data-testid=${id}]`).getBoundingClientRect();
+          return [[b.left + 2, b.top + b.height / 2], [b.right - 2, b.top + b.height / 2], [b.left + b.width / 2, b.bottom - 2]].every(
+            ([x, y]) => !document.elementFromPoint(x, y).closest('[data-testid^=cell-],[data-testid=board],[data-testid=new-game]'),
+          );
+        };
+        return !!el && inside('board') && inside('new-game');
+      });
+      assert.ok(cover, `${locale}: covered`);
+
+      await host.getByTestId('connect-again').click();
+      await anna.getByTestId('friends').click();
+      await anna.getByTestId('join-game').click();
+      await pair(host, anna);
+      await anna.getByTestId('board').waitFor();
+      await until(() => host.getByTestId('waiting').count(), 0);
+      const box = (page, id) => page.getByTestId(id).boundingBox();
+      const before = [await box(host, 'board'), await box(anna, 'board')];
+      await tap(host, 'c3', 'e5');
+      for (const [i, page, ids] of [[0, host, ['new-game', 'play-again']], [1, anna, ['wait-host', 'new-game']]]) {
+        await page.getByTestId('result').waitFor();
+        assert.deepEqual(await box(page, 'board'), before[i], locale);
+        for (const id of ids) {
+          const b = await box(page, id);
+          assert.ok(b.y >= before[i].y + before[i].height + 12 && b.y + b.height <= 568, `${locale} ${id} ${JSON.stringify(b)}`);
+        }
+      }
+    };
+    await Promise.all(['en-US', 'ru-RU', 'uz-UZ'].map(play));
+  },
 };

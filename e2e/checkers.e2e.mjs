@@ -191,4 +191,47 @@ export default {
     assert.ok(square.width >= 34, `squares are ${square.width}px`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
   },
+
+  'the board is nearly as wide as the phone, in the middle or a little lower, and stays put': async ({ open }) => {
+    for (const [width, height] of [[390, 844], [320, 568]]) {
+      for (const locale of ['en-US', 'ru-RU', 'uz-UZ']) {
+        const page = await open('/game/checkers', { viewport: { width, height }, locale }, saved('w', 'c3', 'd4', FRIEND));
+        const box = (id) => page.getByTestId(id).boundingBox();
+        const at = `${width} ${locale}`;
+        const before = await box('board');
+        assert.ok(before.width >= width - 14 && before.x >= 0 && before.x + before.width <= width, `${at} ${JSON.stringify(before)}`);
+        const middle = (before.y + before.height / 2) / height;
+        const highest = height < 600 ? 0.48 : 0.5; // on a small phone the question needs all the room below
+        assert.ok(middle >= highest && middle <= 0.58, `${at}: middle at ${middle}`);
+        const top = await box('status');
+        assert.ok(before.y - top.y - top.height >= 0 && before.y - top.y - top.height <= 16, `${at}: status is close`);
+
+        const below = async (...ids) => {
+          assert.deepEqual(await box('board'), before, at);
+          for (const id of ids) {
+            const b = await box(id);
+            assert.ok(b.y >= before.y + before.height + 12 && b.y + b.height <= height, `${at} ${id} ${JSON.stringify(b)}`);
+          }
+        };
+        await below('new-game');
+        await page.getByTestId('new-game').click();
+        await below('quit-question', 'cancel-new', 'confirm-new');
+        await page.getByTestId('cancel-new').click();
+        await tap(page, 'c3', 'e5');
+        await page.getByTestId('result').waitFor();
+        await below('new-game');
+      }
+    }
+  },
+
+  'the board is not cut off on large, wide and short screens': async ({ open }) => {
+    for (const [width, height] of [[1280, 800], [768, 1024], [844, 390]]) {
+      const page = await open('/game/checkers', { viewport: { width, height } }, saved('w', 'c3', 'd4', FRIEND));
+      const box = (id) => page.getByTestId(id).boundingBox();
+      const [top, board, button] = [await box('status'), await box('board'), await box('new-game')];
+      assert.ok(Math.abs(board.x + board.width / 2 - width / 2) <= 1, `${width}`);
+      assert.ok(board.width <= 480 && Math.abs(board.width - board.height) <= 1, `${width}`);
+      assert.ok(top.y + top.height <= board.y && board.y + board.height <= button.y && button.y + button.height <= height, `${width}`);
+    }
+  },
 };
