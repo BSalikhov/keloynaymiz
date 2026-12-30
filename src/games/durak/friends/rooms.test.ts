@@ -1,0 +1,219 @@
+import type { Wire } from '@/shared/friends/wire';
+import { load } from '@/shared/storage';
+
+import { ROUND_MS, type Update } from '../engine';
+import { legalActions, type Action } from '../rules';
+import { Guest } from './guest';
+import { HostRoom, isSavedRoom, ROOM_KEY } from './host';
+
+/** Two ends of a line that copies messages, as a real one would. */
+function pair(): [Wire, Wire] {
+  const end = (): Wire => ({ send: () => {}, close: () => {}, onMessage: () => {}, onOnline: () => {} });
+  const [a, b] = [end(), end()];
+  let open = true;
+  const join = (from: Wire, to: Wire) => {
+    from.send = (m) => {
+      if (open) to.onMessage(JSON.parse(JSON.stringify(m)));
+    };
+    from.close = () => {
+      if (!open) return;
+      open = false;
+      to.onOnline(false);
+    };
+  };
+  join(a, b);
+  join(b, a);
+  return [a, b];
+}
+
+const me = { id: 'host', name: 'Bek' };
+function join(room: HostRoom, id: string, name: string) {
+  const [h, g] = pair();
+  room.welcome(h);
+  return { guest: new Guest(g, { id, name }), wire: h, theirs: g };
+}
+
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+
+test('friends come into the lobby and everyone sees the names', () => {
+  const room = new HostRoom(me);
+  const anna = join(room, 'a', 'Anna').guest;
+  const ali = join(room, 'b', 'Ali').guest;
+  expect(room.names()).toEqual(['Bek', 'Anna', 'Ali']);
+  expect(anna.names).toEqual(['Bek', 'Anna', 'Ali']);
+  expect(ali.names).toEqual(anna.names);
+  expect(anna.stage).toBe('lobby');
+});
+
+test('names are tidied, and two people with one name can be told apart', () => {
+  const room = new HostRoom(me);
+  join(room, 'a', '  Anna  ');
+  join(room, 'b', 'Anna');
+  join(room, 'c', 'A very long name indeed');
+  join(room, 'd', ' ');
+  expect(room.names()).toEqual(['Bek', 'Anna', 'Anna 2', 'A very long ', '?']);
+});
+
+test('five at most; a sixth is told it is full', () => {
+  const room = new HostRoom(me);
+  for (const id of 'abcd') join(room, id, id);
+  expect(join(room, 'e', 'late').guest.stage).toBe('full');
+  expect(room.names()).toHaveLength(5);
+});
+
+test('each phone gets its own cards and nobody else’s', () => {
+  const room = new HostRoom(me);
+  const sent: string[] = [];
+  const [h, g] = pair();
+  const send = h.send;
+  h.send = (m) => {
+    sent.push(JSON.stringify(m));
+    send(m);
+  };
+  room.welcome(h);
+  const anna = new Guest(g, { id: 'a', name: 'Anna' });
+  const ali = join(room, 'b', 'Ali').guest;
+  room.start('easy');
+  const { hands } = room.engine!.state;
+  expect(room.source.current().view.hand).toEqual(hands[0]);
+  expect(anna.source.current().view.hand).toEqual(hands[1]);
+  expect(ali.source.current().view.hand).toEqual(hands[2]);
+  expect(sent.join()).not.toMatch(/"hands"|"deck"/);
+});
+
+test('a whole game is played to the end across the lines, with a computer in the third seat', () => {
+  const room = new HostRoom(me);
+  const anna = join(room, 'a', 'Anna').guest;
+  room.addComputer();
+  room.start('medium');
+  const seen: Update[] = [];
+  anna.source.listen((u) => seen.push(u));
+  for (let n = 0; n < 3000 && room.source.current().end === null; n++) {
+    for (const source of [room.source, anna.source]) {
+      const { view, end } = source.current();
+      const legal = end === null ? legalActions(view) : [];
+      if (legal.length) source.act(legal[n % legal.length]);
+    }
+    jest.advanceTimersByTime(ROUND_MS);
+  }
+  expect(room.source.current().end).not.toBeNull();
+  expect(anna.source.current().end).toEqual(room.source.current().end);
+  expect(seen.length).toBeGreaterThan(5);
+  expect(seen.some((u) => u.closing)).toBe(true);
+  // Another game, on the same lines.
+  room.again();
+  expect(anna.game).toBe(2);
+  expect(anna.source.current().end).toBeNull();
+  expect(anna.source.current().view.hand).toHaveLength(6);
+});
+
+test('a friend cannot move for somebody else or play a card they do not have', () => {
+  const room = new HostRoom(me);
+  const anna = join(room, 'a', 'Anna');
+  room.start('easy');
+  const before = room.engine!.state;
+  const other = before.hands[0][0];
+  for (const action of [{ type: 'attack', card: other }, { type: 'attack', card: 99 }, { type: 'nonsense' }, null, { type: 'attack', card: 'x' }]) {
+    anna.theirs.send({ t: 'act', game: 1, action: action as Action });
+  }
+  anna.theirs.send({ t: 'act' });
+  anna.theirs.send([1, 2]);
+  expect(room.engine!.state).toBe(before);
+});
+
+test('when a friend drops out the game waits; they come back to the same cards', () => {
+  const room = new HostRoom(me);
+  const anna = join(room, 'a', 'Anna');
+  const ali = join(room, 'b', 'Ali').guest;
+  room.start('easy');
+  const hand = anna.guest.source.current().view.hand;
+  anna.theirs.close();
+  expect(room.missing()).toEqual(['Anna']);
+  expect(ali.missing).toEqual(['Anna']);
+  const turn = room.engine!.state.turn;
+  const { view } = [room.source, null, ali.source][turn]?.current() ?? { view: null };
+  if (view) {
+    [room.source, null, ali.source][turn]!.act(legalActions(view)[0]);
+    expect(room.engine!.state.turn).toBe(turn); // nothing moves meanwhile
+  }
+  const back = join(room, 'a', 'Anna').guest;
+  expect(room.missing()).toEqual([]);
+  expect(ali.missing).toEqual([]);
+  expect(back.stage).toBe('game');
+  expect(back.source.current().view.hand).toEqual(hand);
+  expect(room.names()).toEqual(['Bek', 'Anna', 'Ali']);
+});
+
+test('a line that goes quiet and comes back needs no new scan', () => {
+  const room = new HostRoom(me);
+  const { wire } = join(room, 'a', 'Anna');
+  room.start('easy');
+  wire.onOnline(false);
+  expect(room.missing()).toEqual(['Anna']);
+  wire.onOnline(true);
+  expect(room.missing()).toEqual([]);
+});
+
+test('the computer can take over a missing seat, and the friend can take it back', () => {
+  const room = new HostRoom(me);
+  const anna = join(room, 'a', 'Anna');
+  room.start('easy');
+  anna.theirs.close();
+  room.takeOver(1);
+  expect(room.missing()).toEqual([]);
+  expect(room.names()).toEqual(['Bek', 'Anna 🤖']);
+  if (room.engine!.state.turn === 0) room.source.act(legalActions(room.source.current().view)[0]);
+  const before = room.engine!.state;
+  jest.advanceTimersByTime(3000);
+  expect(room.engine!.state).not.toBe(before);
+  const back = join(room, 'a', 'Anna').guest;
+  expect(back.stage).toBe('game');
+  expect(room.names()).toEqual(['Bek', 'Anna']);
+});
+
+test('strangers cannot join a game that has begun', () => {
+  const room = new HostRoom(me);
+  join(room, 'a', 'Anna');
+  room.start('easy');
+  expect(join(room, 'z', 'Zed').guest.stage).toBe('full');
+});
+
+test('in the lobby a friend who leaves is taken off the list', () => {
+  const room = new HostRoom(me);
+  const anna = join(room, 'a', 'Anna');
+  anna.guest.leave();
+  expect(room.names()).toEqual(['Bek']);
+});
+
+test('ending the game tells everyone', () => {
+  const room = new HostRoom(me);
+  const anna = join(room, 'a', 'Anna').guest;
+  room.start('easy');
+  room.end();
+  expect(anna.stage).toBe('over');
+});
+
+test('a game is kept when the host’s phone closes, and friends join it again', async () => {
+  jest.useRealTimers();
+  const room = new HostRoom(me);
+  join(room, 'a', 'Anna');
+  room.start('hard');
+  const { state } = room.engine!;
+  const saved = await load(ROOM_KEY, 1, isSavedRoom);
+  room.engine!.stop();
+  const again = HostRoom.resume(saved!, me);
+  expect(again.missing()).toEqual(['Anna']);
+  expect(again.engine!.state).toEqual(state);
+  const back = join(again, 'a', 'Anna').guest;
+  expect(back.source.current().view.hand).toEqual(state.hands[1]);
+  expect(again.missing()).toEqual([]);
+  again.end();
+  expect(await load(ROOM_KEY, 1, isSavedRoom)).toBeNull();
+});
+
+test('damaged saved rooms are refused', () => {
+  for (const bad of [null, {}, { state: {}, level: 'easy', players: [] }, { state: null, level: 'x', players: [1] }]) {
+    expect(isSavedRoom(bad)).toBe(false);
+  }
+});

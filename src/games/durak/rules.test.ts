@@ -21,7 +21,7 @@ const DECK = Array.from({ length: 36 }, (_, i) => i);
 const sorted = (list: number[]) => [...list].sort((a, b) => a - b);
 
 describe('the deal', () => {
-  test.each([2, 3, 4])('%i players get six cards each; the bottom card sets trumps', (players) => {
+  test.each([2, 3, 4, 5])('%i players get six cards each; the bottom card sets trumps', (players) => {
     const s = newGame(players, seeded(players));
     expect(s.hands.map((h) => h.length)).toEqual(Array(players).fill(6));
     expect(s.deck).toHaveLength(36 - 6 * players);
@@ -289,7 +289,7 @@ test('act leaves its input alone', () => {
 test('random games keep every card, stay valid and finish', () => {
   for (let g = 0; g < 400; g++) {
     const rng = seeded(g);
-    let s = newGame(2 + (g % 3), rng);
+    let s = newGame(2 + (g % 4), rng);
     for (let n = 0; outcome(s) === null; n++) {
       if (n > 5000) throw new Error('game does not end');
       expect(isState(s)).toBe(true);

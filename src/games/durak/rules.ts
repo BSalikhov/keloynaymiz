@@ -1,4 +1,4 @@
-// Durak with throwing in and passing on, 36 cards, 2-4 seats. A card is suit * 9 + rank; rank 0 is a six, 8 an ace.
+// Durak with throwing in and passing on, 36 cards, 2-5 seats. A card is suit * 9 + rank; rank 0 is a six, 8 an ace.
 import type { Rng } from '@/shared/rng';
 
 export type Card = number;
@@ -223,7 +223,7 @@ export function isState(x: unknown): x is State {
   const isSeat = (p: unknown) => Number.isInteger(p) && (p as number) >= 0 && (p as number) < n;
   const isTable = (t: unknown) =>
     Array.isArray(t) && t.every((p) => typeof p === 'object' && p !== null && isCard(p.attack) && (p.beat === null || isCard(p.beat)));
-  if (n < 2 || n > 4 || !s.hands.every(areCards) || !areCards(s.deck) || !areCards(s.discard) || !isTable(s.table)) return false;
+  if (n < 2 || n > 5 || !s.hands.every(areCards) || !areCards(s.deck) || !areCards(s.discard) || !isTable(s.table)) return false;
   if (!isCard(s.trumpCard) || (s.deck.length > 0 && s.deck[0] !== s.trumpCard)) return false;
   if (![s.attacker, s.defender, s.turn].every(isSeat) || s.attacker === s.defender) return false;
   if (typeof s.taking !== 'boolean' || typeof s.firstRound !== 'boolean') return false;
