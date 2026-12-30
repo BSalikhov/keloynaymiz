@@ -6,7 +6,7 @@ export async function startServer(port, vars = {}) {
   const extra = Object.entries({ LOCAL: '1', ...vars }).flatMap(([k, v]) => ['--var', `${k}:${v}`]);
   const child = spawn(
     process.execPath,
-    ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', port, '--inspector-port', '0', '--ip', '127.0.0.1', '--persist-to', `.wrangler/test-${port}`, ...extra],
+    ['node_modules/wrangler/bin/wrangler.js', 'dev', '--config', '../wrangler.jsonc', '--port', port, '--inspector-port', '0', '--ip', '127.0.0.1', '--persist-to', `.wrangler/test-${port}`, ...extra],
     { cwd: fileURLToPath(new URL('.', import.meta.url)), env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, stdio: ['ignore', 'pipe', 'pipe'] },
   );
   let said = '';

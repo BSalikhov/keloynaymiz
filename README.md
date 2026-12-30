@@ -41,11 +41,12 @@ this only when it knows the server's address: `SERVER` in `online.ts`, or `EXPO_
 Once, in the Cloudflare dashboard (a free account):
 
 1. Workers & Pages > Create application > import a repository > GitHub > `keloynaymiz`.
-2. Name `keloynaymiz`, root directory `server`, deploy command `npx wrangler deploy`, no build command.
-3. Its address is `https://keloynaymiz.<account>.workers.dev`; it answers "Keloynaymiz game server".
-   Put `wss://keloynaymiz.<account>.workers.dev` into `online.ts`.
+2. Name `zerikma` (the same as `name` in `wrangler.jsonc`), deploy command `npx wrangler deploy`, no build command. Leave the root
+   directory empty: Cloudflare must find `wrangler.jsonc`, or it puts a copy of the app there instead of the server.
+3. Its address is `https://zerikma.<account>.workers.dev`; it answers "Keloynaymiz game server".
+   Put `wss://zerikma.<account>.workers.dev` into `online.ts`.
 
-From then on a push to `main` updates it. Under Settings > Build, set the watch path to `server/*`, so that only changes
+From then on a push to `main` updates it. Under Settings > Build, set the watch paths to `server/*` and `wrangler.jsonc`, so that only changes
 to the server do; an update cuts all lines for a moment. If the app moves to another address, change `APP` in `wrangler.jsonc`.
 There are no secrets; the server makes its key for notifications by itself.
 
