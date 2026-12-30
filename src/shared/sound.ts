@@ -15,3 +15,6 @@ export async function playSound(source: number) {
   await player.seekTo(0);
   player.play();
 }
+
+/** The players load quickly enough by themselves; only the web needs this. */
+export function prepareSounds(_sources: number[]) {}

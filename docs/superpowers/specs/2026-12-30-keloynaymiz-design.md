@@ -88,6 +88,13 @@ agreed on 2026-12-30, see `2026-12-30-online-friends-design.md`), accounts, ads,
 - The gems are pictures of cut stones, drawn by `scripts/make-gems.mjs`. Gems unite,
   shatter, fall and bounce; blasts show rings, beams and rays. If the phone asks for
   less movement, all of this stays still.
+- A level that is won turns the board into a night sky with fireworks in the outlines
+  of the six stones; more stars, more shells. Buttons work meanwhile.
+- Sounds: struck glass, one step higher for every link of a chain; a drum, a crackle
+  or a run of chimes for each kind of blast. Kept above the lowest tones, which phone
+  speakers cannot play.
+- A swap that lines up nothing shakes both gems. After 8 seconds without a move, two
+  gems that can be swapped stir.
 
 ### Checkers (Russian rules)
 

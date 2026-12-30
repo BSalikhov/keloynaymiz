@@ -6,24 +6,13 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequ
 import { useText, type TextKey } from '@/shared/i18n';
 import { swipeDirection } from '@/shared/swipe';
 
-import { Effects, type Burst } from './Effects';
+import { Effects, Rim } from './Effects';
 import { boardColor, GemView, Preload } from './GemView';
-import { SIZE, type Gem, type Made } from './rules';
-
-/** One moment of a move. */
-export type Frame = {
-  board: Gem[];
-  clearing: number[];
-  /** Power gems being made; the gems they are made from slide together. */
-  made: Made[];
-  /** The row above the board where each new gem starts. */
-  enter: Record<number, number>;
-  burst: Burst | null;
-  ms: number;
-};
+import { Fireworks } from './Fireworks';
+import { SIZE, type Gem } from './rules';
+import { FALL_MS, TOUCH, type Frame } from './shots';
 
 const PAD = 5;
-export const FALL_MS = 340;
 const LIFTED = {
   animationName: { from: { transform: [{ scale: 1 }] }, to: { transform: [{ scale: 1.13 }] } },
   animationDuration: 380,
@@ -46,9 +35,11 @@ function MovingGem(props: {
   born: boolean;
   selected: boolean;
   calm: boolean;
+  /** Changes each time the gem is to shake; 0 when it is not. */
+  wiggle: number;
   ms: number;
 }) {
-  const { gem, cell, size, from, exit, born, selected, calm, ms } = props;
+  const { gem, cell, size, from, exit, born, selected, calm, wiggle, ms } = props;
   const col = cell % SIZE;
   const row = Math.floor(cell / SIZE);
   const x = useSharedValue(col);
@@ -66,7 +57,7 @@ function MovingGem(props: {
       // Falls faster and faster, then bounces a little.
       y.set(
         withSequence(
-          withTiming(row, { duration: ms * 0.66, easing: Easing.in(Easing.quad) }),
+          withTiming(row, { duration: ms * TOUCH, easing: Easing.in(Easing.quad) }),
           withTiming(row - 0.1, { duration: ms * 0.16, easing: Easing.out(Easing.quad) }),
           withTiming(row, { duration: ms * 0.18, easing: Easing.in(Easing.quad) }),
         ),
@@ -98,8 +89,13 @@ function MovingGem(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leaving]);
 
+  const tilt = useSharedValue(0);
+  useEffect(() => {
+    if (wiggle) tilt.set(withSequence(...[14, -14, 9, -5, 0].map((deg) => withTiming(deg, { duration: 75 }))));
+  }, [wiggle, tilt]);
+
   const position = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.get() * size }, { translateY: y.get() * size }, { scale: scale.get() }],
+    transform: [{ translateX: x.get() * size }, { translateY: y.get() * size }, { rotate: `${tilt.get()}deg` }, { scale: scale.get() }],
   }));
   return (
     <Animated.View
@@ -118,11 +114,13 @@ export function Board(props: {
   busy: boolean;
   /** The phone asks for less movement. */
   calm: boolean;
+  /** Stars once the level is over (0 when it is lost), or null while it goes on. */
+  ending: number | null;
   selected: number | null;
   onTap(cell: number): void;
   onSwipe(from: number, to: number): void;
 }) {
-  const { frame, busy, calm, selected, onTap, onSwipe } = props;
+  const { frame, busy, calm, ending, selected, onTap, onSwipe } = props;
   const t = useText();
   const [space, setSpace] = useState(0);
   const size = Math.floor((space - PAD * 2) / SIZE);
@@ -200,7 +198,7 @@ export function Board(props: {
                   {cell === selected ? <View testID="selected" style={styles.selected} /> : <View style={[styles.dot, (cell + Math.floor(cell / SIZE)) % 2 === 1 && styles.dotOdd]} />}
                 </Pressable>
               ))}
-              <View style={styles.gems}>
+              <View style={[styles.gems, ending === 0 && styles.spent]}>
                 {gems.map(({ gem, cell }) => (
                   <MovingGem
                     key={gem.id}
@@ -212,13 +210,16 @@ export function Board(props: {
                     born={frame.made.some((m) => m.gem.id === gem.id)}
                     selected={cell === selected}
                     calm={calm}
+                    wiggle={frame.wiggle?.ids.includes(gem.id) ? frame.wiggle.key : 0}
                     ms={frame.ms}
                   />
                 ))}
                 {burst && !calm && <Effects key={burst.key} burst={burst} size={size} />}
               </View>
+              {!!ending && !calm && <Fireworks stars={ending} side={size * SIZE} />}
             </View>
           </GestureDetector>
+          {burst && burst.link > 1 && !calm && <Rim key={burst.key} link={burst.link} />}
         </Animated.View>
       )}
     </View>
@@ -235,6 +236,7 @@ const styles = StyleSheet.create({
   },
   inner: { flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden', borderRadius: 11, backgroundColor: boardColor },
   gems: { position: 'absolute', inset: 0, pointerEvents: 'none' },
+  spent: { opacity: 0.35 },
   gem: { position: 'absolute', left: 0, top: 0 },
   stone: { flex: 1 },
   dot: {

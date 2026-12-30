@@ -7,7 +7,8 @@ Last updated: 2026-12-30
 - Home screen, settings, saving, offline use, light and dark, English, Russian, Uzbek
 - Checkers (Russian rules): against the computer, two on one phone, or a friend on another phone
 - 2048
-- Color match, 30 levels, with stones in 3D, power gems (fire, lightning, rainbow crystal) and animations
+- Color match, 30 levels, with stones in 3D, power gems (fire, lightning, rainbow crystal), its own sounds,
+  animations, and fireworks when a level is won
 - Durak for 2-6, against computers or people on separate phones. Attackers throw in while the defender thinks, the
   starter goes first (the others wait for "Done"; no person is ever skipped), only the defender's neighbours attack (or everyone, a match setting), and passing on can be
   switched off
@@ -26,7 +27,16 @@ Last updated: 2026-12-30
 
 - Later, after online play with friends: playing online with strangers. See
   `docs/superpowers/plans/2026-12-30-online-strangers.md`
-- Another game: backgammon (narde), dominoes, sea battle, chess
+- Another game. The owner has not chosen yet; suggested order, looked up on 2026-12-30:
+  1. Chess: alone or with a friend, medium. Suggested first: chess apps rank near the top in Uzbekistan, and the board,
+     computer player and friends rooms of checkers can be reused
+  2. Block puzzle (fit shapes into a grid, fill lines): alone, small
+  3. Tile matching (find and clear matching tiles from a pile): alone, medium
+  4. Backgammon (narde): alone or with a friend, medium
+  5. Ludo (dice race, 2-4 players): alone or with friends, medium
+  6. Dominoes (2-4 players): alone or with friends, medium
+  7. Arrow puzzle (send every arrow off the board in the right order): alone, medium
+  8. Sea battle: alone or with a friend, medium
 - Polishing, after playing with friends
 - The app stores. Needs a paid Apple account ($99 a year) for iPhones and a Google Play account.
 
@@ -34,6 +44,7 @@ Last updated: 2026-12-30
 
 - Durak: may you pass in the very first round? It is allowed now.
 - Durak: do the new rules (starter first, both after "Done") play as expected on real phones?
+- Color match: do the new sounds please? They were made and measured, but nobody has listened to them yet.
 - Color match: does it run smoothly on real phones, and are the levels still neither too easy nor too hard?
 - Does the Uzbek read naturally?
 - Do sounds work on an iPhone? It could not be tested.
