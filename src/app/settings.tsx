@@ -28,6 +28,7 @@ export default function SettingsScreen() {
           { value: 'system', label: t('languageSystem') },
           { value: 'en', label: 'English' },
           { value: 'ru', label: 'Русский' },
+          { value: 'uz', label: 'O‘zbekcha' },
         ]}
       />
       <Toggle testID="toggle-sound" label={t('sound')} value={settings.sound} onChange={(sound) => update({ sound })} />

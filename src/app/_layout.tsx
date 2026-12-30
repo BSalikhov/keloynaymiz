@@ -2,13 +2,22 @@ import { Unbounded_600SemiBold } from '@expo-google-fonts/unbounded/600SemiBold'
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { useLanguage } from '@/shared/i18n';
 import { SettingsProvider } from '@/shared/settings';
 import { useTheme } from '@/shared/theme';
 
 function Screens() {
   const theme = useTheme();
+  const language = useLanguage();
+
+  useEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.lang = language; // for screen readers and translators
+  }, [language]);
+
   return (
     <>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />

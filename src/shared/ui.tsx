@@ -105,7 +105,7 @@ export function Choice<T extends string>(props: {
               role="radio"
               aria-checked={on}
               onPress={() => props.onChange(o.value)}
-              style={[styles.choice, on && { backgroundColor: colors.accent }]}>
+              style={[styles.choice, props.options.length > 3 && styles.choiceInPairs, on && { backgroundColor: colors.accent }]}>
               <Text style={[styles.choiceText, { color: on ? colors.onAccent : colors.text }]}>{o.label}</Text>
             </Pressable>
           );
@@ -155,8 +155,9 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
   text: { fontSize: 16, lineHeight: 24 },
   group: { gap: 8 },
-  choices: { flexDirection: 'row', borderRadius: 16, padding: 4, gap: 4 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', borderRadius: 16, padding: 4, gap: 4 },
   choice: { flex: 1, minHeight: 44, borderRadius: 12, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  choiceInPairs: { flexBasis: '45%' },
   choiceText: { fontSize: 15, fontWeight: '500', textAlign: 'center' },
   toggle: { minHeight: 56, borderRadius: 16, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   track: { width: 48, height: 28, borderRadius: 14, padding: 3 },

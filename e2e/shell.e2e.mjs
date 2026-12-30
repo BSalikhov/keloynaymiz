@@ -21,6 +21,18 @@ export default {
     await page.getByRole('heading', { name: 'Настройки' }).waitFor();
   },
 
+  'Uzbek can be chosen, fits a small phone, and the page says which language it is in': async ({ open }) => {
+    const page = await open('/settings', { viewport: { width: 320, height: 568 } });
+    await page.getByTestId('language-uz').click();
+    await page.getByRole('heading', { name: 'Sozlamalar' }).waitFor();
+    await page.waitForFunction(() => document.documentElement.lang === 'uz');
+    const cut = await page.locator('[role=radio] > *').evaluateAll((els) =>
+      els.filter((el) => el.getBoundingClientRect().width > el.parentElement.getBoundingClientRect().width).map((el) => el.textContent));
+    assert.deepEqual(cut, []);
+    await page.goto(new URL('/', page.url()).href);
+    await page.getByText('Shashka').waitFor();
+  },
+
   'theme can be set and is remembered': async ({ open }) => {
     const page = await open();
     await page.getByTestId('open-settings').click();

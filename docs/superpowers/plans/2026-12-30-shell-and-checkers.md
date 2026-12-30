@@ -17,7 +17,7 @@ This is plan 1 of 4 for stage 1. 2048, color match and Durak each get their own 
 - Expo SDK 58. Install Expo-related packages with `npx expo install`, never a hand-picked version.
 - All commands run from `/home/user/keloynaymiz`.
 - No accounts, ads, analytics or runtime network requests to other hosts.
-- Every visible string exists in English and Russian.
+- Every visible string exists in English, Russian and Uzbek.
 - Light and dark themes and the language follow the phone unless set by hand.
 - `rules.ts` files import nothing from React, React Native or Expo.
 - Randomness is passed in as `Rng = () => number` (0 inclusive to 1 exclusive).

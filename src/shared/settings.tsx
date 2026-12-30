@@ -4,7 +4,7 @@ import { load, save } from './storage';
 
 export type Settings = {
   theme: 'system' | 'light' | 'dark';
-  language: 'system' | 'en' | 'ru';
+  language: 'system' | 'en' | 'ru' | 'uz';
   sound: boolean;
   vibration: boolean;
 };
@@ -17,7 +17,7 @@ export function parseSettings(x: unknown): Settings {
     allowed.includes(value as T) ? (value as T) : fallback;
   return {
     theme: pick(s.theme, ['system', 'light', 'dark'] as const, defaultSettings.theme),
-    language: pick(s.language, ['system', 'en', 'ru'] as const, defaultSettings.language),
+    language: pick(s.language, ['system', 'en', 'ru', 'uz'] as const, defaultSettings.language),
     sound: pick(s.sound, [true, false], defaultSettings.sound),
     vibration: pick(s.vibration, [true, false], defaultSettings.vibration),
   };

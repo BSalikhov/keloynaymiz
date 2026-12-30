@@ -115,15 +115,78 @@ export const ru: Record<TextKey, string> = {
   blackWon: 'Чёрные победили',
 };
 
-export function resolveLanguage(setting: Settings['language'], deviceCodes: (string | null)[]): 'en' | 'ru' {
+export const uz: Record<TextKey, string> = {
+  appName: 'Keloynaymiz',
+  back: 'Orqaga',
+  home: 'Bosh sahifaga',
+  resume: 'Davom ettirish',
+  wins: 'G‘alabalar',
+  played: 'O‘yinlar',
+  best: 'Rekord',
+  gameNotFound: 'Bunday o‘yin yo‘q.',
+  settings: 'Sozlamalar',
+  theme: 'Mavzu',
+  themeSystem: 'Avtomatik',
+  themeLight: 'Yorug‘',
+  themeDark: 'Qorong‘i',
+  language: 'Til',
+  languageSystem: 'Avtomatik',
+  sound: 'Ovoz',
+  vibration: 'Tebranish',
+  help: 'Qanday o‘ynaladi',
+  statistics: 'Statistika',
+  newGame: 'Yangi o‘yin',
+  newGameAsk: 'Bu o‘yinni to‘xtatib, yangisini boshlaysizmi?',
+  startOver: 'Yangidan boshlash',
+  keepPlaying: 'Davom etish',
+  installTitle: 'Keloynaymiz telefoningizda qolsin',
+  installText:
+    'Ulashish (Share) tugmasini bosing, so‘ng “Bosh ekranga qo‘shish” (Add to Home Screen) ni tanlang. O‘yinni o‘sha yerdan bir marta internet bilan oching. Keyin u internetsiz ishlaydi va o‘yinlaringiz saqlanib qoladi.',
+  close: 'Yopish',
+  checkers: 'Shashka',
+  checkersHelp:
+    'Oddiy donalar qora kataklar bo‘ylab bir katak oldinga yuradi. Ular oldinga ham, orqaga ham uradi: raqib donasi ustidan sakrab, uning orqasidagi bo‘sh katakka tushadi.\n\nUrish majburiy. Agar o‘sha dona bilan yana urish mumkin bo‘lsa, davom etish shart. Urishning bir necha yo‘li bo‘lsa, istaganingizni tanlang.\n\nOxirgi qatorga yetgan dona damkaga aylanadi. Damka butun diagonal bo‘ylab yuradi va uradi.\n\nRaqibning donalari yoki yurishlari qolmasa, siz yutasiz. Bir xil holat uch marta takrorlansa yoki har ikki tomon 15 yurish davomida faqat damka bilan yurib, hech narsa urmasa, durang bo‘ladi.\n\nStatistikada faqat kompyuterga qarshi o‘yinlar hisoblanadi.',
+  opponent: 'Raqib',
+  computer: 'Kompyuter',
+  friend: 'Shu telefonda do‘st bilan',
+  level: 'Daraja',
+  easy: 'Oson',
+  medium: 'O‘rta',
+  hard: 'Qiyin',
+  yourSide: 'Sizning donalaringiz',
+  white: 'Oq',
+  black: 'Qora',
+  start: 'O‘ynash',
+  yourTurn: 'Sizning yurishingiz',
+  mustCapture: 'Urishingiz shart',
+  thinking: 'Kompyuter o‘ylayapti…',
+  whiteTurn: 'Oqlar yuradi',
+  blackTurn: 'Qoralar yuradi',
+  whiteCapture: 'Oqlar urishi shart',
+  blackCapture: 'Qoralar urishi shart',
+  youWon: 'Siz yutdingiz!',
+  youLost: 'Siz yutqazdingiz',
+  draw: 'Durang',
+  whiteWon: 'Oqlar yutdi',
+  blackWon: 'Qoralar yutdi',
+};
+
+const tables = { en, ru, uz };
+export type Language = keyof typeof tables;
+
+export function resolveLanguage(setting: Settings['language'], deviceCodes: (string | null)[]): Language {
   if (setting !== 'system') return setting;
-  return deviceCodes.find((c): c is 'en' | 'ru' => c === 'en' || c === 'ru') ?? 'en';
+  return deviceCodes.find((c): c is Language => c !== null && Object.hasOwn(tables, c)) ?? 'en';
+}
+
+export function useLanguage(): Language {
+  const locales = useLocales();
+  const { settings } = useSettings();
+  return resolveLanguage(settings.language, locales.map((l) => l.languageCode));
 }
 
 export function useText(): (key: TextKey) => string {
-  const locales = useLocales();
-  const { settings } = useSettings();
-  const table = resolveLanguage(settings.language, locales.map((l) => l.languageCode)) === 'ru' ? ru : en;
+  const table = tables[useLanguage()];
   return (key) => table[key];
 }
 

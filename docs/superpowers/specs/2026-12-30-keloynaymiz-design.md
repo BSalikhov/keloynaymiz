@@ -113,7 +113,7 @@ Internet play, accounts, ads, purchases, leaderboards, cloud backup.
 ### Shared by all games
 
 - One visual style; light and dark themes following the phone, or set by hand.
-- English and Russian, following the phone, or set by hand.
+- English, Russian and Uzbek (Latin alphabet), following the phone, or set by hand.
 - Sound and vibration switches. Vibration is hidden where unsupported.
 - A short "how to play" page and basic statistics for each game.
 - Progress is saved after every move.
