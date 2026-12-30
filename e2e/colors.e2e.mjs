@@ -7,6 +7,9 @@ const READY = STUCK.map((c, i) => ({ 0: 5, 1: 5, 2: 0, 10: 5 })[i] ?? c);
 const saved = (more = {}) => ({
   'save:colors': { v: 1, data: { level: 1, board: READY.map((color, id) => ({ id, color })), nextId: 64, score: 0, moves: 10, ...more } },
 });
+/** A saved game with some cells changed: laid({ 24: 5 }, { 9: 'fire' }). */
+const laid = (colors, powers = {}, more = {}) =>
+  saved({ board: STUCK.map((c, id) => ({ id, color: colors[id] ?? c, ...(powers[id] && { power: powers[id] }) })), ...more });
 const stars = (...list) => ({ 'stars:colors': { v: 1, data: list } });
 
 async function until(read, expected) {
@@ -117,7 +120,7 @@ export default {
   },
 
   'winning a level gives stars and opens the next': async ({ open }) => {
-    const page = await open('/game/colors', {}, saved({ score: 700, moves: 1 }));
+    const page = await open('/game/colors', {}, saved({ score: 880, moves: 1 }));
     await tap(page, 2, 10);
     await until(() => page.getByTestId('result').innerText(), 'Level complete!');
     assert.equal(await store(page, 'save:colors'), null);
@@ -128,6 +131,39 @@ export default {
     assert.equal(await text(page, 'score'), '0');
     await page.getByTestId('go-back').click();
     await page.getByTestId('tile-colors').getByText('Level: 2').waitFor();
+  },
+
+  'four in line make a fire gem, and the screen says what it does': async ({ open }) => {
+    const page = await open('/game/colors', {}, laid({ 24: 5, 25: 5, 26: 0, 27: 5, 34: 5 }));
+    await tap(page, 34, 26);
+    await until(() => text(page, 'note'), (n) => n.startsWith('Fire gem!'));
+    await settled(page);
+    const { data } = await store(page, 'save:colors');
+    const cell = data.board.findIndex((g) => g.power === 'fire');
+    if (cell >= 0) assert.match(await page.getByTestId(`cell-${cell}`).getAttribute('aria-label'), /fire gem/);
+    await page.reload(); // and it is still there after closing the app
+    await page.getByTestId('board').waitFor();
+    assert.equal(await page.getByLabel(/fire gem/).count(), data.board.filter((g) => g.power === 'fire').length);
+  },
+
+  'a crystal takes a whole color without a line, and nothing is left flying about': async ({ open }) => {
+    const page = await open('/game/colors', {}, laid({}, { 20: 'prism' }));
+    assert.match(await page.getByTestId('cell-20').getAttribute('aria-label'), /^Rainbow crystal/);
+    await tap(page, 20, 21);
+    await page.getByTestId('points').first().waitFor();
+    await settled(page);
+    assert.equal(await text(page, 'moves'), '9');
+    assert.ok((await store(page, 'save:colors')).data.score >= 100);
+    assert.equal(await page.getByTestId('points').count(), 0);
+    assert.equal(await page.locator('[data-testid^=gem-]').count(), 64);
+  },
+
+  'two crystals clear the board, with less movement if the phone asks for it': async ({ open }) => {
+    const page = await open('/game/colors', { reducedMotion: 'reduce' }, laid({}, { 20: 'prism', 21: 'prism' }));
+    await tap(page, 20, 21);
+    await settled(page);
+    assert.equal(await page.getByTestId('points').count(), 0);
+    assert.ok((await store(page, 'save:colors')).data.score >= 640);
   },
 
   'losing a level offers another try and keeps earlier stars': async ({ open }) => {
@@ -170,7 +206,7 @@ export default {
         assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 320 && box.y + box.height <= 568, `${id} ${JSON.stringify(box)}`);
       }
     };
-    await fits(['score', 'moves', 'board', 'levels']);
+    await fits(['score', 'moves', 'board', 'levels', 'note']);
     const cell = await page.getByTestId('cell-0').boundingBox();
     assert.ok(cell.width >= 34, `cells are ${cell.width}px`);
     await page.getByTestId('levels').click();

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { useFeedback, type Cue } from '@/shared/feedback';
 import { formatNumber, useText } from '@/shared/i18n';
@@ -9,19 +9,22 @@ import { useTheme } from '@/shared/theme';
 import { Body, Button } from '@/shared/ui';
 
 import { saveKey } from '../types';
-import { Board, type Frame } from './Board';
+import { Board, FALL_MS, type Frame } from './Board';
+import type { Burst } from './Effects';
 import { StarRow } from './LevelList';
 import { LEVELS } from './levels';
 import { GAME_ID, SAVE_VERSION } from './progress';
-import { areNeighbours, outcome, SIZE, starScores, swap, swapped, type Gem, type State, type Step } from './rules';
+import { areNeighbours, outcome, SIZE, starScores, swap, swapped, type Gem, type Power, type State, type Step } from './rules';
 
 const KEY = saveKey(GAME_ID);
 const SWAP_MS = 150;
-const CLEAR_MS = 200;
-const FALL_MS = 260;
+const CLEAR_MS = 280;
+const BLAST_MS = 460; // when a power gem goes off
+const RIPPLE_MS = 45; // a blast reaches the next cell this much later
 const SHUFFLE_MS = 600;
 
 type Shot = Frame & { score: number; cue?: Cue; mixed?: boolean };
+const STILL = { clearing: [], made: [], enter: {}, burst: null };
 
 /** Where each new gem starts: as far above the board as its column has new gems. */
 function entries(board: Gem[], before: Gem[]): Record<number, number> {
@@ -34,21 +37,49 @@ function entries(board: Gem[], before: Gem[]): Record<number, number> {
   return enter;
 }
 
+let bursts = 0; // tells one burst from the next
+
+/** Where splinters fly, and when: a blast spreads from its middle. */
+function burstOf(step: Step, board: Gem[], link: number): Burst {
+  const united = new Set(step.made.flatMap((m) => m.from));
+  const far = (a: number, b: number) =>
+    Math.max(Math.abs((a % SIZE) - (b % SIZE)), Math.abs(Math.floor(a / SIZE) - Math.floor(b / SIZE)));
+  const gems = step.cleared.map((id) => {
+    const cell = board.findIndex((g) => g.id === id);
+    const hits = step.blasts.filter((b) => b.cell === cell || b.reach.includes(cell)).map((b) => far(b.cell, cell));
+    return { cell, id, color: board[cell].color, delay: hits.length ? Math.min(...hits) * RIPPLE_MS : 0 };
+  });
+  // Gems that unite do not shatter, unless nothing else is left to show where the points come from.
+  const loose = gems.filter((g) => !united.has(g.id));
+  return { key: ++bursts, gems: loose.length ? loose : gems, blasts: step.blasts, gained: step.gained, link };
+}
+
 /** Everything to show for a move, in order. */
 function shotsFor(before: State, a: number, b: number, steps: Step[], after: State, shuffled: boolean): Shot[] {
   let board = swapped(before.board, a, b);
   let score = before.score;
-  const still = { clearing: [], enter: {} };
-  const shots: Shot[] = [{ ...still, board, score, ms: SWAP_MS, cue: 'move' }];
-  for (const step of steps) {
+  const shots: Shot[] = [{ ...STILL, board, score, ms: SWAP_MS, cue: 'move' }];
+  steps.forEach((step, i) => {
+    const { cleared, made, blasts } = step;
     score += step.gained;
-    shots.push({ board, clearing: step.cleared, enter: {}, score, ms: CLEAR_MS, cue: 'capture' });
-    shots.push({ board: step.board, clearing: [], enter: entries(step.board, board), score, ms: FALL_MS });
+    const burst = burstOf(step, board, i + 1);
+    const cue = blasts.length ? 'blast' : made.length ? 'forge' : 'capture';
+    shots.push({ ...STILL, board, clearing: cleared, made, burst, score, ms: blasts.length ? BLAST_MS : CLEAR_MS, cue });
+    const before = [...board, ...made.map((m) => m.gem)];
+    shots.push({ ...STILL, board: step.board, enter: entries(step.board, before), burst, score, ms: FALL_MS });
     board = step.board;
-  }
-  if (shuffled) shots.push({ ...still, board: after.board, score, ms: SHUFFLE_MS, mixed: true });
+  });
+  if (shuffled) shots.push({ ...STILL, board: after.board, score, ms: SHUFFLE_MS, mixed: true });
   return shots;
 }
+
+/** Stars won drop in one after another. */
+const popIn = (n: number) => ({
+  animationName: { '0%': { transform: [{ scale: 0 }, { rotate: '-90deg' }] }, '70%': { transform: [{ scale: 1.4 }, { rotate: '12deg' }] }, '100%': { transform: [{ scale: 1 }, { rotate: '0deg' }] } },
+  animationDuration: 460,
+  animationDelay: n * 180,
+  animationFillMode: 'both' as const,
+});
 
 export function Play(props: {
   initial: State;
@@ -70,6 +101,7 @@ export function Play(props: {
   const [selected, setSelected] = useState<number | null>(null);
   const [asking, setAsking] = useState(false);
   const [mixed, setMixed] = useState(false);
+  const [news, setNews] = useState<Power | null>(null); // the power gem made last, to say what it does
   const busy = useRef(false); // set at once, before React draws, so that no second move slips in
 
   const end = shots.length ? null : outcome(state);
@@ -79,9 +111,10 @@ export function Play(props: {
     busy.current = true;
     setSelected(null);
     setMixed(false);
+    setNews(null);
     const done = swap(state, a, b, Math.random);
     if (!done) {
-      const shot = { clearing: [], enter: {}, score: state.score, ms: SWAP_MS };
+      const shot = { ...STILL, score: state.score, ms: SWAP_MS };
       setShots([
         { ...shot, board: swapped(state.board, a, b), cue: 'move' },
         { ...shot, board: state.board },
@@ -111,6 +144,7 @@ export function Play(props: {
     const [shot, ...rest] = shots;
     if (shot.cue) feedback(shot.cue);
     if (shot.mixed) setMixed(true);
+    if (shot.made.length) setNews(shot.made[0].gem.power ?? null);
     const timer = setTimeout(() => setShots(rest), shot.ms);
     return () => clearTimeout(timer);
     // Each shot starts the next one; the other values are read when it does.
@@ -125,7 +159,7 @@ export function Play(props: {
     else setSelected(cell);
   };
 
-  const shot: Shot = shots[0] ?? { board: state.board, clearing: [], enter: {}, score: state.score, ms: SWAP_MS };
+  const shot: Shot = shots[0] ?? { ...STILL, board: state.board, score: state.score, ms: SWAP_MS };
   const steps = starScores(level);
   const stars = steps.filter((s) => shot.score >= s).length;
   const goal = steps[Math.min(stars, 2)];
@@ -160,6 +194,7 @@ export function Play(props: {
       <Board
         frame={calm ? { ...shot, ms: 0 } : shot}
         busy={shots.length > 0}
+        calm={calm}
         selected={selected}
         onTap={tap}
         onSwipe={trySwap}
@@ -177,6 +212,13 @@ export function Play(props: {
           <Text testID="result" role="alert" style={[styles.result, { color: colors.text, fontFamily: display }]}>
             {t(end ? 'levelDone' : 'levelFailed')}
           </Text>
+          <View style={styles.stars} aria-hidden>
+            {[1, 2, 3].map((n) => (
+              <Animated.Text key={n} style={[styles.star, { color: n <= end ? '#F2B01E' : colors.muted, opacity: n <= end ? 1 : 0.35 }, n <= end && !calm && popIn(n)]}>
+                ★
+              </Animated.Text>
+            ))}
+          </View>
           <View style={styles.row}>
             <Button quiet testID="levels" label={t('levels')} onPress={onLeave} style={styles.half} />
             {end === 0 && <Button testID="try-again" label={t('tryAgain')} onPress={() => onStart(level)} style={styles.half} />}
@@ -186,9 +228,11 @@ export function Play(props: {
           </View>
         </View>
       ) : (
-        <View style={styles.group}>
+        <View style={styles.tight}>
           <Button quiet testID="levels" label={t('levels')} onPress={() => (fresh ? onLeave() : setAsking(true))} />
-          {mixed && <Body muted>{t('shuffled')}</Body>}
+          <Body muted testID="note" style={styles.note}>
+            {mixed ? t('shuffled') : news ? t(`${news}Does`) : ' '}
+          </Body>
         </View>
       )}
     </>
@@ -204,6 +248,10 @@ const styles = StyleSheet.create({
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   label: { fontSize: 13, lineHeight: 18 },
   value: { fontSize: 20, lineHeight: 28 },
+  tight: { gap: 8 },
+  note: { fontSize: 13, lineHeight: 16, minHeight: 32, textAlign: 'center' },
+  stars: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  star: { fontSize: 30, lineHeight: 36 },
   goal: { fontSize: 13 },
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   bar: { height: 6, borderRadius: 3 },

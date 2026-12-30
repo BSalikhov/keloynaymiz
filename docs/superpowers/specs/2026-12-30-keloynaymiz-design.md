@@ -77,7 +77,16 @@ Internet play, accounts, ads, purchases, leaderboards, cloud backup.
 - 30 levels, unlocked in order. Each has a target score and a move limit,
   and awards 1-3 stars. **(call)**
 - If no move is possible, the board reshuffles at no cost.
-- No special or bomb tiles in this version. **(call)**
+- Bigger groups make power gems, where the gem was moved to: four in a line a fire
+  gem (bursts the cells around it), an L or T a lightning gem (its row and column),
+  five in a line a rainbow crystal (swapped with a gem, takes that whole color; hit
+  by a blast, the most common color). One power gem sets off another.
+- Two power gems can be swapped without a line: two fires burst 5x5, two lightnings
+  add the diagonals, fire and lightning clear three rows and columns, a crystal lends
+  the other gem's power to its whole color, two crystals clear the board.
+- The gems are pictures of cut stones, drawn by `scripts/make-gems.mjs`. Gems unite,
+  shatter, fall and bounce; blasts show rings, beams and rays. If the phone asks for
+  less movement, all of this stays still.
 
 ### Checkers (Russian rules)
 

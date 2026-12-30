@@ -37,4 +37,4 @@ Create `src/games/<name>/` exporting a `Game` (see `src/games/types.ts`), add it
 to `src/games/registry.ts`, and add its text to `src/shared/i18n.ts`. Keep the
 rules free of React so that they can be tested and reused.
 
-`scripts/make-sounds.mjs` and `scripts/make-icons.mjs` regenerate the sounds and icons.
+`scripts/make-sounds.mjs`, `scripts/make-icons.mjs` and `scripts/make-gems.mjs` regenerate the sounds, icons and gems.

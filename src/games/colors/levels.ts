@@ -4,9 +4,9 @@ export type Level = { moves: number; target: number };
 export const STAR_STEPS = [1, 1.3, 1.6];
 
 const MOVES = [20, 22, 18, 24, 20, 16];
-// A person scores about 65 points a move: see levels.test.ts, which plays every level.
-const EASIEST = 36; // points a move needed on level 1
-const HARDEST = 66; // and on level 30
+// A person scores about 90 points a move: see levels.test.ts, which plays every level.
+const EASIEST = 45; // points a move needed on level 1
+const HARDEST = 88; // and on level 30
 
 export const LEVELS: Level[] = Array.from({ length: 30 }, (_, i) => {
   const moves = MOVES[i % MOVES.length];
