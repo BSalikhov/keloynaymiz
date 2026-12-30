@@ -43,7 +43,7 @@
     "web": "expo start --web",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "e2e": "npm run build:pwa && node e2e/run.mjs",
+    "e2e": "EXPO_PUBLIC_ONLINE_SERVER=ws://127.0.0.1:8787 npm run build:pwa && node e2e/run.mjs",
     "build:pwa": "node scripts/build-pwa.mjs"
   },
   "private": true,

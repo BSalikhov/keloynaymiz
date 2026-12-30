@@ -15,7 +15,8 @@ Casual games that work without internet. So far: Russian checkers, 2048, color m
 
     npm run typecheck
     npm test             # rules, computer player, saving
-    npm run e2e          # builds the app and drives it in Chromium (needs Playwright)
+    npm run e2e          # builds the app and drives it in Chromium (needs Playwright, and once: cd server && npm ci)
+    cd server && npm test   # the game server, on this computer
 
 ## Build and host it
 
@@ -30,6 +31,23 @@ first visit the app works offline; a new version starts at the next launch.
 `src/shared/friends/` connects phones directly (WebRTC, no server; the QR codes
 carry the connection details) and holds the lobby, the host's room and the guest's
 side. A game joins in with a `party.ts` (see `PartyGame`).
+
+Over the internet the same messages go through the small server in `server/`, a Cloudflare Worker with one Durable
+Object for each game (`online.ts`; design: `docs/superpowers/specs/2026-12-30-online-friends-design.md`). The app offers
+this only when it knows the server's address: `SERVER` in `online.ts`, or `EXPO_PUBLIC_ONLINE_SERVER` when building.
+
+## Put the server online
+
+Once, in the Cloudflare dashboard (a free account):
+
+1. Workers & Pages > Create application > import a repository > GitHub > `keloynaymiz`.
+2. Name `keloynaymiz`, root directory `server`, deploy command `npx wrangler deploy`, no build command.
+3. Its address is `https://keloynaymiz.<account>.workers.dev`; it answers "Keloynaymiz game server".
+   Put `wss://keloynaymiz.<account>.workers.dev` into `online.ts`.
+
+From then on a push to `main` updates it. Under Settings > Build, set the watch path to `server/*`, so that only changes
+to the server do; an update cuts all lines for a moment. If the app moves to another address, change `APP` in `wrangler.jsonc`.
+There are no secrets; the server makes its key for notifications by itself.
 
 ## Add a game
 

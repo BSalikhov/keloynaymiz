@@ -13,17 +13,19 @@ import {
   type ToGuest,
   type ToHost,
 } from './party';
+import { isPlace, type HostPlace } from './online';
 import type { Wire } from './wire';
 
 export const roomKey = (gameId: string) => `friends:${gameId}`;
 export const ROOM_VERSION = 1;
 const NAME_LENGTH = 12;
+const ID_LENGTH = 64;
 const FIRST_GAME = 'durak'; // the first version of the app had only this, and did not say so
 
 type Kind = 'host' | 'friend' | 'computer';
 /** A friend whose seat the computer has taken over keeps their id, so they can come back. */
 type Player = Person & { kind: Kind; wire: Wire | null; online: boolean };
-export type SavedRoom<State> = { state: State; level: Level; players: (Person & { kind: Kind })[] };
+export type SavedRoom<State> = { state: State; level: Level; players: (Person & { kind: Kind })[]; online?: HostPlace };
 
 export const isSavedRoom =
   <State>(game: Pick<PartyRules<State, never, unknown>, 'isState' | 'seats'>) =>
@@ -34,6 +36,7 @@ export const isSavedRoom =
       r !== null &&
       game.isState(r.state) &&
       ['easy', 'medium', 'hard'].includes(r.level) &&
+      (r.online === undefined || (isPlace(r.online) && !!r.online.key)) &&
       Array.isArray(r.players) &&
       r.players.length === game.seats(r.state) &&
       r.players.every(
@@ -52,6 +55,8 @@ export class HostRoom<State, Action, Update> extends Changing {
   game = 0;
   /** False for a game picked up again, whose first hand is not dealt anew. */
   dealt = true;
+  /** Where this game is on the internet, if it is there. */
+  online?: HostPlace;
   private players: Player[];
   private shows = new Set<(update: Update) => void>();
 
@@ -68,6 +73,7 @@ export class HostRoom<State, Action, Update> extends Changing {
     const room = new HostRoom(rules, me);
     room.players = saved.players.map((p) => ({ ...p, wire: null, online: p.kind !== 'friend' }));
     room.dealt = false;
+    room.online = saved.online;
     room.level = saved.level;
     room.play(saved.state);
     return room;
@@ -105,7 +111,7 @@ export class HostRoom<State, Action, Update> extends Changing {
     wire.onMessage = (message) => {
       const m = message as ToHost<Action> | null;
       if (typeof m !== 'object' || m === null) return;
-      if (m.t === 'hello' && !player && typeof m.id === 'string' && typeof m.name === 'string') {
+      if (m.t === 'hello' && !player && typeof m.id === 'string' && m.id.length <= ID_LENGTH && typeof m.name === 'string') {
         if ((m.plays ?? FIRST_GAME) === this.rules.id) player = this.seat(m, wire);
         else wire.send({ t: 'other' } satisfies ToGuest<Update>);
       } else if (m.t === 'act' && player?.wire === wire && m.game === this.game && m.action)
@@ -114,7 +120,7 @@ export class HostRoom<State, Action, Update> extends Changing {
     };
     wire.onOnline = (online) => {
       if (player?.wire !== wire) return;
-      if (!online && !this.engine) this.gone(player);
+      if (!online && !this.engine && !wire.comesBack) this.gone(player);
       else {
         player.online = online || player.kind === 'computer';
         this.refresh();
@@ -182,14 +188,15 @@ export class HostRoom<State, Action, Update> extends Changing {
       this.refresh();
       return known;
     }
-    if (this.engine || this.isFull()) {
+    const away = this.isFull() ? this.players.findIndex((p) => !p.online) : -1;
+    if (this.engine || (this.isFull() && away < 0)) {
       wire.send({ t: 'full' } satisfies ToGuest<Update>);
       return null;
     }
     const player: Player = { id: hello.id, name: this.freeName(hello.name), kind: 'friend', wire, online: true };
-    const computer = this.players.findIndex((p) => p.kind === 'computer');
-    if (computer < 0) this.players.push(player);
-    else this.players[computer] = player;
+    const free = away < 0 ? this.players.findIndex((p) => p.kind === 'computer') : away;
+    if (free < 0) this.players.push(player);
+    else this.players[free] = player;
     this.refresh();
     return player;
   }
@@ -238,7 +245,7 @@ export class HostRoom<State, Action, Update> extends Changing {
     const key = roomKey(this.rules.id);
     if (this.rules.isOver(state)) return void remove(key);
     const players = this.players.map(({ id, name, kind }) => ({ id, name, kind }));
-    void save(key, ROOM_VERSION, { state, level: this.level, players } satisfies SavedRoom<State>);
+    void save(key, ROOM_VERSION, { state, level: this.level, players, online: this.online } satisfies SavedRoom<State>);
   }
 
   private sendGame(player: Player, update: Update) {

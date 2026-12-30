@@ -16,8 +16,12 @@ Last updated: 2026-12-30
 
 ## Under way
 
-- Playing Durak and checkers over the internet with friends, by link or code, in its own session. Needs a small server
-  on an account that the owner creates.
+- Playing Durak and checkers over the internet with friends, by link or code, with a notification that calls back whoever
+  closes the app during a game. Built and tested on one computer, in the
+  published app but hidden. To finish: the owner creates a free Cloudflare account and connects the repository (README,
+  "Put the server online"); then put the address into `src/shared/friends/online.ts`, publish, and try it on real phones,
+  also on mobile internet. Real notifications could not be tested here: check them on an Android phone and on an iPhone with
+  the app on the home screen. Design: `docs/superpowers/specs/2026-12-30-online-friends-design.md`
 
 ## Next: the owner decides
 
