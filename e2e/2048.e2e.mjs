@@ -125,16 +125,63 @@ export default {
     assert.deepEqual(drawn, shown);
   },
 
-  'a new game asks first during play': async ({ open }) => {
+  'a new game asks first during play, in a dialog over the board': async ({ open }) => {
     const page = await open('/game/2048', {}, saved(PAIR, { score: 40 }));
+    const dialog = page.getByTestId('ask-new');
+    const kept = async () => {
+      await dialog.waitFor({ state: 'detached' });
+      assert.equal((await board(page)).join(), PAIR.join());
+      assert.equal(await text(page, 'score'), '40');
+    };
+    const button = await page.getByTestId('new-game').boundingBox();
+
     await page.getByTestId('new-game').click();
+    await dialog.waitFor();
+    const card = await dialog.boundingBox();
+    const grid = await page.getByTestId('board').boundingBox();
+    assert.ok(card.y < grid.y + grid.height && card.y + card.height > grid.y, 'the dialog lies over the board');
+    // A hasty second tap on the same spot must not start over.
+    const confirm = await page.getByTestId('confirm-new').boundingBox();
+    assert.ok(confirm.y + confirm.height <= button.y, 'the confirming button is away from the one just tapped');
+    await page.keyboard.press('ArrowRight'); // ignored while the dialog is up
     await page.getByTestId('cancel-new').click();
-    assert.equal((await board(page)).join(), PAIR.join());
+    await kept();
+
+    await page.getByTestId('new-game').click();
+    await dialog.waitFor();
+    await page.mouse.click(10, 10); // outside the dialog
+    await kept();
+
+    await page.getByTestId('new-game').click();
+    await dialog.waitFor();
+    await page.locator('[aria-modal=true][role=dialog]').waitFor(); // listens to Escape once faded in
+    await page.keyboard.press('Escape');
+    await kept();
+
     await page.getByTestId('new-game').click();
     await page.getByTestId('confirm-new').click();
     await until(() => text(page, 'score'), '0');
+    await dialog.waitFor({ state: 'detached' });
     assert.equal(filled(await board(page)), 2);
     assert.equal(await store(page, 'save:2048'), null);
+    await page.keyboard.press('ArrowLeft'); // the new game can be played
+    await page.keyboard.press('ArrowUp');
+    await until(() => store(page, 'save:2048'), (s) => s !== null);
+  },
+
+  'a new game does not ask when there is nothing to lose': async ({ open }) => {
+    const page = await open('/game/2048');
+    await page.getByTestId('new-game').click(); // no move made yet
+    await page.waitForTimeout(300);
+    assert.equal(await page.getByTestId('confirm-new').count(), 0);
+
+    const ended = await open('/game/2048', {}, saved(LAST, { score: 5000 }));
+    await ended.getByTestId('board').waitFor();
+    await ended.keyboard.press('ArrowLeft');
+    await ended.getByTestId('over').waitFor();
+    await ended.getByTestId('new-game').click();
+    await until(() => text(ended, 'score'), '0');
+    assert.equal(await ended.getByTestId('confirm-new').count(), 0);
   },
 
   'reaching 2048 is a win, counted once, and play goes on': async ({ open }) => {
@@ -200,6 +247,6 @@ export default {
     };
     await fits(['score', 'best', 'board', 'undo', 'new-game']);
     await page.getByTestId('new-game').click();
-    await fits(['board', 'cancel-new', 'confirm-new']);
+    await fits(['ask-new', 'cancel-new', 'confirm-new']);
   },
 };

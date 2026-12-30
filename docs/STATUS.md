@@ -6,7 +6,7 @@ Last updated: 2026-12-30
 
 - Home screen, settings, saving, offline use, light and dark, English, Russian, Uzbek
 - Checkers (Russian rules): against the computer, two on one phone, or a friend on another phone
-- 2048
+- 2048. "New game" asks in a dialog over the board before a game under way is given up
 - Color match, 30 levels, with stones in 3D, power gems (fire, lightning, rainbow crystal), its own sounds,
   animations, and fireworks when a level is won
 - Durak for 2-6, against computers or people on separate phones. Attackers throw in while the defender thinks, the

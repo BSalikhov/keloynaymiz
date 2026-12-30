@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
 import { useFeedback } from '@/shared/feedback';
@@ -157,15 +157,7 @@ function Play({ state: initial, fresh: initiallyFresh, best: storedBest }: Start
           <Score id="best" label={t('best')} value={best} />
         </View>
         <Grid key={deal} tiles={state.tiles} eaten={eaten} label={toBoard(state).join()} />
-        {asking ? (
-          <View style={styles.group}>
-            <Body>{t('newGameAsk')}</Body>
-            <View style={styles.row}>
-              <Button quiet testID="cancel-new" label={t('keepPlaying')} onPress={() => ask(false)} style={styles.half} />
-              <Button testID="confirm-new" label={t('startOver')} onPress={restart} style={styles.half} />
-            </View>
-          </View>
-        ) : justWon ? (
+        {justWon ? (
           <View style={styles.group}>
             <Message id="won" text={t('won2048')} />
             <Button testID="keep-playing" label={t('keepPlaying')} onPress={keepPlaying} />
@@ -185,8 +177,31 @@ function Play({ state: initial, fresh: initiallyFresh, best: storedBest }: Start
             </View>
           </View>
         )}
+        {asking && <AskNew onKeep={() => ask(false)} onStartOver={restart} />}
       </View>
     </GestureDetector>
+  );
+}
+
+/** Closing it in any way but "start over" keeps the game. */
+function AskNew({ onKeep, onStartOver }: { onKeep(): void; onStartOver(): void }) {
+  const t = useText();
+  const { colors, display, radius } = useTheme();
+  return (
+    <Modal transparent animationType="fade" visible onRequestClose={onKeep}>
+      <View style={styles.space}>
+        <Pressable aria-label={t('close')} testID="close-dialog" style={styles.shade} onPress={onKeep} />
+        <View
+          testID="ask-new"
+          role="dialog"
+          aria-label={t('newGameAsk')}
+          style={[styles.card, { backgroundColor: colors.background, borderRadius: radius * 1.5 }]}>
+          <Text style={[styles.message, { color: colors.text, fontFamily: display }]}>{t('newGameAsk')}</Text>
+          <Button testID="confirm-new" label={t('startOver')} onPress={onStartOver} />
+          <Button quiet testID="cancel-new" label={t('keepPlaying')} onPress={onKeep} />
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -219,6 +234,9 @@ const styles = StyleSheet.create({
   half: { flex: 1, paddingHorizontal: 8 },
   group: { gap: 12 },
   message: { fontSize: 20, lineHeight: 28, textAlign: 'center' },
+  space: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  shade: { position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)' },
+  card: { width: '100%', maxWidth: 360, padding: 20, gap: 12 },
   score: { flex: 1, paddingVertical: 8, paddingHorizontal: 16 },
   scoreLabel: { fontSize: 13, lineHeight: 18 },
   scoreValue: { fontSize: 20, lineHeight: 28 },
