@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useText } from './i18n';
@@ -75,12 +75,33 @@ export function Button(props: { testID: string; label: string; onPress(): void; 
   );
 }
 
-export function Body({ children, muted, style, testID }: { children: ReactNode; muted?: boolean; style?: StyleProp<TextStyle>; testID?: string }) {
+export function Body(props: { children: ReactNode; muted?: boolean; style?: StyleProp<TextStyle>; testID?: string; lines?: number }) {
+  const { children, muted, style, testID, lines } = props;
   const { colors } = useTheme();
   return (
-    <Text testID={testID} style={[styles.text, { color: muted ? colors.muted : colors.text }, style]}>
+    <Text testID={testID} numberOfLines={lines} style={[styles.text, { color: muted ? colors.muted : colors.text }, style]}>
       {children}
     </Text>
+  );
+}
+
+export function Field(props: { testID: string; label: string; value: string; onChange?(value: string): void; maxLength?: number; tall?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.group}>
+      <Body muted>{props.label}</Body>
+      <TextInput
+        testID={props.testID}
+        aria-label={props.label}
+        value={props.value}
+        onChangeText={props.onChange}
+        readOnly={!props.onChange}
+        maxLength={props.maxLength}
+        multiline={props.tall}
+        autoCorrect={false}
+        style={[styles.field, props.tall && styles.fieldTall, { color: colors.text, backgroundColor: colors.surface }]}
+      />
+    </View>
   );
 }
 
@@ -156,6 +177,8 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
   text: { fontSize: 16, lineHeight: 24 },
   group: { gap: 8 },
+  field: { minHeight: 48, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, fontSize: 16 },
+  fieldTall: { minHeight: 76, fontSize: 16, textAlignVertical: 'top' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', borderRadius: 16, padding: 4, gap: 4 },
   choice: { flex: 1, minHeight: 44, borderRadius: 12, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   choiceInPairs: { flexBasis: '45%' },

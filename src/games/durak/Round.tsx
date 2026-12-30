@@ -208,7 +208,7 @@ export function Round(props: {
             : t(view.taking ? 'youAdd' : 'youThrow');
 
   const title = t(end === 'draw' ? 'draw' : end === me ? 'youDurak' : 'youWon');
-  const crowded = view.counts.length > 3; // three opponents: names go under the counts
+  const crowded = view.counts.length > 3; // three opponents or more: names go under the counts
   const seatName = (seat: number) => (seat === me ? t('you') : nameOf(seat));
 
   return (
@@ -253,7 +253,9 @@ export function Round(props: {
                   </Text>
                   {crowded && role && <Text style={styles.role}>{ROLE_SIGN[role]}</Text>}
                 </View>
-                <Body style={styles.name}>{nameOf(seat)}</Body>
+                <Body lines={1} style={styles.name}>
+                  {nameOf(seat)}
+                </Body>
                 {!crowded && role && <Text style={styles.role}>{ROLE_SIGN[role]}</Text>}
               </View>
             );
@@ -368,7 +370,7 @@ const styles = StyleSheet.create({
   gapSmall: { marginTop: 16 },
   seatCards: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   count: { fontSize: 14, lineHeight: 20 },
-  name: { flexShrink: 0, fontSize: 12, lineHeight: 15, textAlign: 'center' },
+  name: { flexShrink: 1, fontSize: 12, lineHeight: 15, textAlign: 'center' },
   status: { textAlign: 'center', fontSize: 12, lineHeight: 14 },
   ask: { gap: 10 },
   pause: { position: 'absolute', inset: 0, zIndex: 100 },

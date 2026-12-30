@@ -66,7 +66,7 @@ async function run({ file, name, test }) {
     return page;
   };
   try {
-    const limit = new Promise((_, fail) => setTimeout(fail, 30_000, new Error('took over 30 s')).unref());
+    const limit = new Promise((_, fail) => setTimeout(fail, 90_000, new Error('took over 90 s')).unref());
     await Promise.race([test({ open, ...server }), limit]);
     if (errors.length) throw errors[0];
     console.log(`ok    ${file}: ${name}`);

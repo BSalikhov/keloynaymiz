@@ -25,6 +25,13 @@ Upload `dist/` to any static host that serves HTTPS. For a subfolder, such as
 `https://name.github.io/keloynaymiz/`, build with `BASE_URL=/keloynaymiz`. After the
 first visit the app works offline; a new version starts at the next launch.
 
+## Playing with friends
+
+`src/shared/friends/` connects phones directly (WebRTC, no server; the QR codes
+carry the connection details). `src/games/durak/friends/` holds the host's room
+and the guest's side. `public/test.html` is a throwaway page for checking whether
+two phones can connect.
+
 ## Add a game
 
 Create `src/games/<name>/` exporting a `Game` (see `src/games/types.ts`), add it

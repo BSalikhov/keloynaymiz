@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { canConnect } from '@/shared/friends/connection';
 import { HelpButton } from '@/shared/HelpButton';
 import { useText } from '@/shared/i18n';
 import { load, remove, save } from '@/shared/storage';
@@ -7,6 +8,7 @@ import { Button, Choice, Page } from '@/shared/ui';
 
 import { saveKey } from '../types';
 import type { Level } from './ai';
+import { Friends, hasParty } from './friends/Friends';
 import { Play } from './Play';
 import { newGame } from './rules';
 import { GAME_ID, isSave, SAVE_VERSION, type Save } from './save';
@@ -16,6 +18,7 @@ const KEY = saveKey(GAME_ID);
 export function Screen() {
   const t = useText();
   const [game, setGame] = useState<Save | null | 'loading'>('loading');
+  const [friends, setFriends] = useState(hasParty);
   const [deal, setDeal] = useState(0); // tells one game from the next; 0 is a saved one
 
   useEffect(() => {
@@ -34,8 +37,10 @@ export function Screen() {
   };
 
   return (
-    <Page title={t('durak')} scroll={game === null} right={<HelpButton gameId={GAME_ID} />}>
-      {game === 'loading' ? null : game ? (
+    <Page title={t('durak')} scroll={game === null && !friends} right={<HelpButton gameId={GAME_ID} />}>
+      {friends ? (
+        <Friends onClose={() => setFriends(false)} />
+      ) : game === 'loading' ? null : game ? (
         <Play
           key={deal}
           initial={game}
@@ -43,12 +48,15 @@ export function Screen() {
           onNewGame={leave}
           onAgain={() => start(game.state.hands.length - 1, game.level)}
         />
-      ) : <Setup onStart={start} />}
+      ) : (
+        <Setup onStart={start} onFriends={canConnect() ? () => setFriends(true) : null} />
+      )}
     </Page>
   );
 }
 
-function Setup({ onStart }: { onStart(opponents: number, level: Level): void }) {
+function Setup(props: { onStart(opponents: number, level: Level): void; onFriends: (() => void) | null }) {
+  const { onStart, onFriends } = props;
   const t = useText();
   const [opponents, setOpponents] = useState<'1' | '2' | '3'>('1');
   const [level, setLevel] = useState<Level>('easy');
@@ -77,6 +85,7 @@ function Setup({ onStart }: { onStart(opponents: number, level: Level): void }) 
         ]}
       />
       <Button testID="start" label={t('start')} onPress={() => onStart(Number(opponents), level)} />
+      {onFriends && <Button quiet testID="friends" label={t('friendsPlay')} onPress={onFriends} />}
     </>
   );
 }
