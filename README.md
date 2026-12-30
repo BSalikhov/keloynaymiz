@@ -1,6 +1,6 @@
 # Keloynaymiz
 
-Casual games that work without internet. So far: Russian checkers, 2048 and color match.
+Casual games that work without internet. So far: Russian checkers, 2048, color match and Durak.
 
 - Design: `docs/superpowers/specs/2026-12-30-keloynaymiz-design.md`
 - Plans: `docs/superpowers/plans/`

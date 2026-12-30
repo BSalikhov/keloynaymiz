@@ -160,6 +160,14 @@ export default {
     assert.equal(await store(page, 'save:checkers'), null);
   },
 
+  'the question about a new game goes away when the computer ends the game': async ({ open }) => {
+    const page = await open('/game/checkers', {}, saved('b', 'd4', 'e5', EASY_WHITE));
+    await page.getByTestId('new-game').click();
+    await page.getByTestId('confirm-new').waitFor();
+    await until(() => page.getByTestId('result').innerText(), 'You lost');
+    assert.equal(await page.getByTestId('confirm-new').count(), 0);
+  },
+
   'a damaged save opens setup and keeps the statistics': async ({ open }) => {
     for (const bad of ['{oops', { v: 1, data: { state: {}, mode: FRIEND } }, { v: 0, data: 1 }]) {
       const page = await open('/game/checkers', {}, {

@@ -174,7 +174,7 @@ function Play({ initial, onNewGame }: { initial: Save; onNewGame(): void }) {
         faded={takenSoFar}
         onTap={tap}
       />
-      {asking ? (
+      {asking && end === null ? (
         <View style={styles.ask}>
           <Body>{t('newGameAsk')}</Body>
           <View style={styles.row}>
