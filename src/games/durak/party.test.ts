@@ -184,6 +184,14 @@ test('strangers cannot join a game that has begun', () => {
   expect(join(room, 'z', 'Zed').guest.stage).toBe('full');
 });
 
+test('a friend with the first version of the app, which did not name the game, gets in', () => {
+  const room = newRoom();
+  const [h, g] = pair();
+  room.welcome(h);
+  g.send({ t: 'hello', id: 'a', name: 'Anna' });
+  expect(room.names()).toEqual(['Bek', 'Anna']);
+});
+
 test('someone in a different game is told so', () => {
   const room = newRoom();
   const [h, g] = pair();

@@ -6,7 +6,7 @@ import { Button, Choice } from '@/shared/ui';
 import type { Side } from './rules';
 import type { Level, Mode } from './save';
 
-export function Setup({ onStart }: { onStart(mode: Mode): void }) {
+export function Setup({ onStart, onFriends }: { onStart(mode: Mode): void; onFriends: (() => void) | null }) {
   const t = useText();
   const [kind, setKind] = useState<Mode['kind']>('computer');
   const [level, setLevel] = useState<Level>('easy');
@@ -53,6 +53,7 @@ export function Setup({ onStart }: { onStart(mode: Mode): void }) {
         label={t('start')}
         onPress={() => onStart(kind === 'friend' ? { kind } : { kind, level, human })}
       />
+      {onFriends && <Button quiet testID="friends" label={t('friendsPlay')} onPress={onFriends} />}
     </>
   );
 }

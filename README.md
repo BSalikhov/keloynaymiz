@@ -28,9 +28,8 @@ first visit the app works offline; a new version starts at the next launch.
 ## Playing with friends
 
 `src/shared/friends/` connects phones directly (WebRTC, no server; the QR codes
-carry the connection details). `src/games/durak/friends/` holds the host's room
-and the guest's side. `public/test.html` is a throwaway page for checking whether
-two phones can connect.
+carry the connection details) and holds the lobby, the host's room and the guest's
+side. A game joins in with a `party.ts` (see `PartyGame`).
 
 ## Add a game
 

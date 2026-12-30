@@ -137,10 +137,11 @@ Internet play, accounts, ads, purchases, leaderboards, cloud backup.
 
 ## Playing with friends in the PWA
 
-Tried on real phones first (`public/test.html`): a browser can reach another one
+Tried on real phones first: a browser can reach another one
 over Wi-Fi or a phone's hotspot, without internet, once both have scanned a code.
 
-- Durak for 2-5 people; checkers for 2 comes next. Computers may fill seats.
+- Durak for 2-5 people, where computers may fill seats, and checkers for 2. In
+  checkers the host picks white, black or random, and sides change each game.
 - The host creates a game. For each friend: the friend scans the host's code, the
   host scans the friend's. The host's phone runs the game and sends each phone
   only its own view. Codes can also be passed on as text.

@@ -1,5 +1,5 @@
 // A WebRTC description squeezed small enough for a QR code.
-// Learned from public/test.html, which was tried on real phones.
+// The guesses about hotspots come from trying it on real phones.
 
 const VERSION = 'KN1';
 const MOST_ADDRESSES = 3;

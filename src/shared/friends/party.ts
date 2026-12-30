@@ -79,7 +79,7 @@ export type ToGuest<Update> =
   | { t: 'over' };
 
 export type ToHost<Action> =
-  | { t: 'hello'; id: string; name: string; plays: string }
+  | { t: 'hello'; id: string; name: string; plays?: string }
   | { t: 'act'; game: number; action: Action }
   | { t: 'leave' };
 

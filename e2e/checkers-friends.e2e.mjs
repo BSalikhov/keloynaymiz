@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';
+
+const cellOf = (sq) => (8 - Number(sq[1])) * 8 + 'abcdefgh'.indexOf(sq[0]);
+const pieces = (white, black) =>
+  [['w', white], ['b', black]].flatMap(([side, list]) => list.split(' ').map((s) => ({ side, king: s[0] === 'K', cell: cellOf(s.replace('K', '')) }))).map((p, id) => ({ id, ...p }));
+
+async function until(read, expected, tries = 300) {
+  let last;
+  for (let i = 0; i < tries; i++) {
+    last = await read();
+    if (typeof expected === 'function' ? expected(last) : last === expected) return last;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  assert.fail(`still ${JSON.stringify(last)}, wanted ${expected}`);
+}
+const board = (page) => page.getByTestId('board').getAttribute('aria-label');
+const status = (page) => page.getByTestId('status').innerText();
+const tap = async (page, ...squares) => {
+  for (const sq of squares) await page.getByTestId(`cell-${sq}`).click();
+};
+
+async function pair(host, friend) {
+  await host.getByTestId('qr').waitFor({ timeout: 20000 });
+  await host.getByTestId('use-text').click();
+  await friend.getByTestId('use-text').click();
+  await friend.getByTestId('other-code').fill(await host.getByTestId('this-code').inputValue());
+  await friend.getByTestId('use-code').click();
+  await friend.getByTestId('qr').waitFor({ timeout: 20000 });
+  await friend.getByTestId('use-text').click();
+  await host.getByTestId('other-code').fill(await friend.getByTestId('this-code').inputValue());
+  await host.getByTestId('use-code').click();
+}
+
+export default {
+  'two phones play checkers, each from their own side': async ({ open }) => {
+    const host = await open('/game/checkers');
+    const anna = await open('/game/checkers');
+    for (const [page, name] of [[host, 'Bek'], [anna, 'Anna']]) {
+      await page.getByTestId('friends').click();
+      await page.getByTestId('my-name').fill(name);
+    }
+    await host.getByTestId('create-game').click();
+    assert.equal(await host.getByTestId('add-computer').count(), 0);
+    await host.getByTestId('choice-b').click();
+    await host.getByTestId('add-friend').click();
+    await anna.getByTestId('join-game').click();
+    await pair(host, anna);
+    await anna.getByTestId('wait-start').waitFor({ timeout: 20000 });
+    await host.getByTestId('person-1').waitFor();
+    assert.equal(await host.getByTestId('add-friend').count(), 0); // two is all
+    await host.getByTestId('start').click();
+    await anna.getByTestId('board').waitFor();
+    await host.getByTestId('board').waitFor();
+
+    // Bek is black, so his board is turned and Anna begins.
+    const low = async (page, sq) => (await page.getByTestId(`cell-${sq}`).boundingBox()).y;
+    assert.ok((await low(host, 'h8')) > (await low(host, 'a1')));
+    assert.ok((await low(anna, 'a1')) > (await low(anna, 'h8')));
+    assert.equal(await status(anna), 'Your move');
+    assert.equal(await status(host), 'Anna to move');
+    const start = await board(host);
+    await tap(host, 'b6', 'c5'); // not his turn
+    assert.equal(await board(host), start);
+    await tap(anna, 'c3', 'd4');
+    await until(() => status(host), 'Your move');
+    await until(() => board(host), (b) => b.includes('d4'));
+    await tap(host, 'b6', 'c5');
+    await until(() => status(anna), 'You must capture');
+    await until(() => board(anna), (b) => /b:.*c5/.test(b));
+    await tap(anna, 'd4', 'b6');
+    await until(() => board(host), (b) => !/b:.*c5/.test(b));
+    assert.equal(await until(() => board(anna), (b) => !/b:.*c5/.test(b)), await board(host));
+
+    // Anna's app closes; she comes back to the same position.
+    const before = await until(() => board(host), (b) => b.includes('b6'));
+    const context = anna.context();
+    await anna.close();
+    await host.getByTestId('waiting').waitFor({ timeout: 15000 });
+    const back = await context.newPage();
+    await back.goto(host.url());
+    await back.getByTestId('friends').click();
+    await back.getByTestId('join-game').click();
+    await host.getByTestId('connect-again').click();
+    await pair(host, back);
+    await until(() => host.getByTestId('waiting').count(), 0);
+    await back.getByTestId('board').waitFor();
+    assert.equal(await board(back), before);
+  },
+
+  'a game ends for both, sides change, and nothing goes into the statistics': async ({ open }) => {
+    const state = { board: { pieces: pieces('c3 a1', 'd4'), turn: 'w', quiet: 0, seen: [] }, white: 0 };
+    const players = [{ id: 'h', name: 'Bek', kind: 'host' }, { id: 'a', name: 'Anna', kind: 'friend' }];
+    const host = await open('/game/checkers', {}, {
+      me: { v: 1, data: { id: 'h', name: 'Bek' } },
+      'friends:checkers': { v: 1, data: { state, level: 'easy', players } },
+    });
+    const anna = await open('/game/checkers', { viewport: { width: 320, height: 568 } }, { me: { v: 1, data: { id: 'a', name: 'Anna' } } });
+    await host.getByTestId('friends').click();
+    await host.getByTestId('continue-friends').click();
+    await host.getByTestId('connect-again').click();
+    await anna.getByTestId('friends').click();
+    await anna.getByTestId('join-game').click();
+    await pair(host, anna);
+    await anna.getByTestId('board').waitFor();
+    await until(() => host.getByTestId('waiting').count(), 0);
+    await tap(host, 'c3', 'e5');
+    await until(() => host.getByTestId('result').innerText(), 'You won!');
+    await until(() => anna.getByTestId('result').innerText(), 'You lost');
+    assert.equal(await anna.getByTestId('play-again').count(), 0);
+    for (const id of ['board', 'result', 'new-game']) {
+      const box = await anna.getByTestId(id).boundingBox();
+      assert.ok(box.y >= 0 && box.y + box.height <= 568, id);
+    }
+    await host.getByTestId('play-again').click();
+    await until(() => status(anna), 'Your move'); // Anna is white now
+    await until(() => status(host), 'Anna to move');
+    assert.equal(await host.evaluate(() => localStorage.getItem('keloynaymiz:stats:checkers')), null);
+    await anna.getByTestId('new-game').click();
+    await anna.getByTestId('confirm-new').click();
+    await host.getByTestId('take-over-1').click();
+    await until(() => status(host), (s) => s === 'Your move' || s === 'You must capture');
+  },
+};

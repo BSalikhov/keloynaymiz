@@ -16,6 +16,7 @@ import type { Wire } from './wire';
 export const roomKey = (gameId: string) => `friends:${gameId}`;
 export const ROOM_VERSION = 1;
 const NAME_LENGTH = 12;
+const FIRST_GAME = 'durak'; // the first version of the app had only this, and did not say so
 
 type Kind = 'host' | 'friend' | 'computer';
 /** A friend whose seat the computer has taken over keeps their id, so they can come back. */
@@ -103,7 +104,7 @@ export class HostRoom<State, Action, Update> extends Changing {
       const m = message as ToHost<Action> | null;
       if (typeof m !== 'object' || m === null) return;
       if (m.t === 'hello' && !player && typeof m.id === 'string' && typeof m.name === 'string') {
-        if (m.plays === this.rules.id) player = this.seat(m, wire);
+        if ((m.plays ?? FIRST_GAME) === this.rules.id) player = this.seat(m, wire);
         else wire.send({ t: 'other' } satisfies ToGuest<Update>);
       } else if (m.t === 'act' && player?.wire === wire && m.game === this.game && m.action)
         this.engine?.play(this.players.indexOf(player), m.action);
