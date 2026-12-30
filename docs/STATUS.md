@@ -15,10 +15,13 @@ Last updated: 2026-12-30
 
 ## Under way
 
-- Nothing.
+- Playing Durak and checkers over the internet with friends, by link or code, in its own session. Needs a small server
+  on an account that the owner creates.
 
 ## Next: the owner decides
 
+- Later, after online play with friends: playing online with strangers. See
+  `docs/superpowers/plans/2026-12-30-online-strangers.md`
 - Another game: backgammon (narde), dominoes, sea battle, chess
 - Polishing, after playing with friends
 - The app stores. Needs a paid Apple account ($99 a year) for iPhones and a Google Play account.

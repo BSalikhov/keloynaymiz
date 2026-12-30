@@ -22,7 +22,8 @@ Assumption, not confirmed: it is eventually for anyone, not only your friends.
 
 ## Not included
 
-Internet play, accounts, ads, purchases, leaderboards, cloud backup.
+Internet play with strangers (planned for later; with friends, by link or code, it was
+agreed on 2026-12-30 and is under way), accounts, ads, purchases, leaderboards, cloud backup.
 
 ## What would make it a failure
 
