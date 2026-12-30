@@ -80,10 +80,24 @@ export default {
       const notes = () => other.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.title, n.body, n.data.url]));
       const [note] = await until(notes, (n) => n.length === 1);
       assert.deepEqual(note, ['Шашки', 'Друзья ждут вас. Вернитесь в игру!', `${url}/?game=checkers&room=${code}`]);
+      // The first try to reach the server for this fails; the notification goes all the same.
+      let refused = 0;
+      await other.route('**/push-key', (route) => (refused++, route.abort()));
       await other.goto(note[2]);
       await other.getByTestId('board').waitFor();
       await gone(host, 'waiting');
       await until(notes, (n) => n.length === 0);
+      await until(() => refused, (n) => n > 0);
+      // When the line is back, it is tried again, so that she can be called once more.
+      await other.unroute('**/push-key');
+      await context.setOffline(true);
+      await other.getByTestId('line-state').waitFor();
+      await context.setOffline(false);
+      await gone(other, 'line-state');
+      await other.waitForFunction(() => window.subscribed);
+      calls.length = 0;
+      await other.close();
+      await until(() => calls.join(), '/anna');
     } finally {
       phones.close();
     }

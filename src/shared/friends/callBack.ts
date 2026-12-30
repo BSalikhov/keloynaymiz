@@ -32,17 +32,26 @@ export function useCallBack(line: HostLine | GuestLine | undefined, gameId: stri
   const [permission, setPermission] = useState(() => (canCallBack() ? Notification.permission : 'denied'));
   const [title, body] = [t(gameId as 'durak' | 'checkers'), t('comeBack')];
 
+  const ready = !!line && !!code && permission === 'granted';
+  const open = !!line?.open;
+
+  // Already here, whatever the network does.
   useEffect(() => {
-    if (!line || !code || permission !== 'granted') return;
+    if (!ready) return;
+    const clear = async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((n) => n.close());
+    clear().catch(() => {});
+  }, [ready, open]);
+
+  // Again each time the line is back, because without a network it fails.
+  useEffect(() => {
+    if (!ready || !open) return;
     const prepare = async () => {
       const note = await caches.open('call-back');
       await note.put('/note', new Response(JSON.stringify({ title, body, url: linkTo(gameId, code) })));
       line.callBackAt(await subscribe());
-      const shown = await (await navigator.serviceWorker.ready).getNotifications();
-      shown.forEach((n) => n.close()); // already here
     };
     prepare().catch(() => {}); // the game works without it
-  }, [line, code, permission, title, body, gameId]);
+  }, [ready, open, line, code, title, body, gameId]);
 
   if (!line || permission !== 'default') return null;
   return () => void Notification.requestPermission().then(setPermission, () => setPermission('denied'));
