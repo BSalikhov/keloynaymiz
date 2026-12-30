@@ -25,5 +25,5 @@
 
 ## Tasks
 
-- [ ] 1. Rules and levels, with tests: no ready matches in a new board, clearing, falling, chains, reverting, reshuffling, stars, level pass rates, damaged saves.
-- [ ] 2. Level list, board, animation, saving, text in three languages, and browser tests, including a 320x568 screen.
+- [x] 1. Rules and levels, with tests: no ready matches in a new board, clearing, falling, chains, reverting, reshuffling, stars, level pass rates, damaged saves.
+- [x] 2. Level list, board, animation, saving, text in three languages, and browser tests, including a 320x568 screen.

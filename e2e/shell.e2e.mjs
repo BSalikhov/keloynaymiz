@@ -8,7 +8,7 @@ export default {
   'home shows only the games that exist': async ({ open }) => {
     const page = await open();
     await page.getByTestId('tile-checkers').waitFor();
-    assert.equal(await page.locator('[data-testid^=tile-]').count(), 2);
+    assert.equal(await page.locator('[data-testid^=tile-]').count(), 3);
     assert.equal(await page.locator('[data-testid^=resume-]').count(), 0);
   },
 
