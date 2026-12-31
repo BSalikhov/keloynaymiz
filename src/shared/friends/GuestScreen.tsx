@@ -35,7 +35,7 @@ export function GuestScreen(props: {
   onGuest(guest: Guest): void;
   onClose(): void;
 }) {
-  'use no memo'; // as above
+  'use no memo'; // the guest changes by itself; the compiler would keep an old state
   const { games, guest, line, Frame, onGuest, onClose } = props;
   useChanging(guest);
   useChanging(line ?? NOTHING);
