@@ -15,7 +15,7 @@ Last updated: 2026-12-31
 - Durak for 2-6, against computers or people on separate phones. Attackers throw in while the defender thinks, the
   starter goes first (the others wait for "Done"; no person is ever skipped), only the defender's neighbours attack (or everyone, a match setting), and passing on can be
   switched off. Colors show who attacks, waits and defends, and whoever takes says so in a bubble. Cards in 3D that turn over, lean and cast shadows,
-  with figures of their own on each jack, queen, king and ace
+  with a simple silhouette on each jack, queen, king and ace
 - The same colors on Android as on the iPhone: Android browsers with a dark mode of their own no longer turn white cards
   and QR codes black (the page says it handles dark itself)
 - Playing again with friends: after a game everyone can ask for another, sees who is ready, and the next
