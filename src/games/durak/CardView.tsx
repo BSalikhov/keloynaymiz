@@ -14,7 +14,16 @@ const RANKS = ['6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 const RUSSIAN = ['6', '7', '8', '9', '10', 'В', 'Д', 'К', 'Т'];
 const INK = ['#1B2226', '#C8102E', '#C8102E', '#1B2226'];
 
-const ACE = 8;
+/** Both sides of a number card, in this many rows. */
+const sides = (rows: number) => Array.from({ length: rows }, (_, i) => [0, 1].map((x) => [x, i / (rows - 1)])).flat();
+/** Where the suits sit on a number card, by rank from the six: across and down, from 0 to 1. An ace has one. */
+const PIPS: number[][][] = [
+  sides(3),
+  [...sides(3), [0.5, 0.25]],
+  [...sides(3), [0.5, 0.25], [0.5, 0.75]],
+  [...sides(4), [0.5, 0.5]],
+  [...sides(4), [0.5, 1 / 6], [0.5, 5 / 6]],
+];
 
 const SHAPES = [
   'M50 6C38 26 10 40 10 62c0 14 10 22 21 22 6 0 11-2 15-7-1 8-5 13-10 17h28c-5-4-9-9-10-17 4 5 9 7 15 7 11 0 21-8 21-22C90 40 62 26 50 6Z',
@@ -35,6 +44,23 @@ export function Suit({ suit, size, color }: { suit: number; size: number; color?
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
       <Path d={SHAPES[suit]} fill={color ?? INK[suit]} />
+    </Svg>
+  );
+}
+
+/** The suits in the middle of a card. Those in the lower half stand on their heads, as in any deck. */
+function Pips({ suit, places, width }: { suit: number; places: number[][]; width: number }) {
+  const size = places.length === 1 ? 100 : 32;
+  return (
+    <Svg testID="pips" width={width} height={width * 2.45} viewBox="0 0 100 245">
+      {places.map(([across, down]) => (
+        <Path
+          key={`${across},${down}`}
+          d={SHAPES[suit]}
+          fill={INK[suit]}
+          transform={`translate(${across * (100 - size)} ${down * (245 - size)}) ${down > 0.5 ? `rotate(180 ${size / 2} ${size / 2}) ` : ''}scale(${size / 100})`}
+        />
+      ))}
     </Svg>
   );
 }
@@ -65,10 +91,11 @@ export function CardView({ card, width, trump, dim }: { card: Card; width: numbe
         trump && styles.trump,
         dim && styles.dim,
       ]}>
-      <View style={[styles.corner, court ? { left: width * 0.03, width: width * 0.27 } : { left: width * 0.06, width: width * 0.4 }, { top: width * 0.05 }]}>
+      <View style={[styles.corner, { left: width * 0.03, width: width * 0.3, top: width * 0.05 }]}>
         <Text
           allowFontScaling={false}
-          style={{ color: INK[suit], fontSize: width * (court ? 0.29 : 0.32), lineHeight: width * 0.36, fontWeight: '700', letterSpacing: -1 }}>
+          style={{ color: INK[suit], fontSize: width * 0.29, lineHeight: width * 0.36, fontWeight: '700', letterSpacing: -width * 0.02 }}
+          numberOfLines={1}>
           {ranks[rankOf(card)]}
         </Text>
         <Suit suit={suit} size={width * 0.22} />
@@ -77,13 +104,9 @@ export function CardView({ card, width, trump, dim }: { card: Card; width: numbe
         <View style={[styles.big, { right: width * 0.04, top: width * 0.09 }, dim && styles.faded]}>
           <Figure rank={rankOf(card)} suit={suit} width={width * 0.6} pip={SHAPES[suit]} />
         </View>
-      ) : rankOf(card) === ACE ? (
-        <View style={[styles.big, { right: width * 0.08, bottom: width * 0.16 }]}>
-          <Suit suit={suit} size={width * 0.66} />
-        </View>
       ) : (
-        <View style={[styles.big, { right: width * 0.1, bottom: width * 0.12 }]}>
-          <Suit suit={suit} size={width * 0.46} />
+        <View style={[styles.big, { right: width * 0.06, top: width * 0.11 }]}>
+          <Pips suit={suit} places={PIPS[rankOf(card)] ?? [[0.5, 0.5]]} width={width * 0.49} />
         </View>
       )}
     </View>
