@@ -13,7 +13,7 @@ import { loadIdentity, saveIdentity, type Identity } from './identity';
 import { EnterCode, Invite, LineState } from './Invite';
 import { canPlayOnline, forgetPlace, GuestLine, HostLine, loadPlace, savePlace, type HostPlace, type Place } from './online';
 import { InviteFriend, JoinHost } from './Pairing';
-import { Changing, type Level, type Names, type PartyGame } from './party';
+import { Changing, type Level, type Names, type PartyGame, type Votes } from './party';
 import { HostRoom, isSavedRoom, ROOM_VERSION, roomKey, type SavedRoom } from './room';
 import { Settings } from './Settings';
 import { useAwake } from './useAwake';
@@ -252,6 +252,15 @@ function CallBack({ onAllow }: { onAllow(): void }) {
   );
 }
 
+/** Who wants another game: before a yes, those who are ready; after it, those still to answer. */
+function votesText(t: ReturnType<typeof useText>, votes: Votes | null) {
+  const names = (votes?.asked ? votes.waiting : votes?.ready) ?? [];
+  return {
+    asked: !!votes?.asked,
+    status: names.length ? t(votes?.asked ? 'waitingFor' : 'readyAgain').replace('{name}', names.join(', ')) : null,
+  };
+}
+
 function Host({ game, room, line, onClose }: { game: AnyGame; room: AnyRoom; line?: HostLine; onClose(): void }) {
   'use no memo'; // the room changes by itself; the compiler would keep old names
   useChanging(room);
@@ -346,7 +355,7 @@ function Host({ game, room, line, onClose }: { game: AnyGame; room: AnyRoom; lin
       nameOf={nameOf}
       dealt={room.dealt}
       quit={{ label: t('endGame'), question: t('endAsk'), confirm: t('endGame'), run: end }}
-      again={() => room.again()}
+      again={{ ...votesText(t, room.votes(0)), ask: () => room.wantAgain(0), now: () => room.again() }}
       exit={{ label: t('endGame'), run: end }}
       pause={
         missing.length > 0 && (
@@ -467,7 +476,7 @@ function Joined({
       nameOf={nameOf}
       dealt={guest.dealt}
       quit={{ label: t('leaveGame'), question: t('leaveAsk'), confirm: t('leaveGame'), run: leave }}
-      again={null}
+      again={{ ...votesText(t, guest.votes), ask: () => guest.again() }}
       exit={{ label: t('leaveGame'), run: leave }}
       pause={
         lost ? (

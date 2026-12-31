@@ -15,6 +15,20 @@ export type Source<Update, Action> = {
   act(action: Action): void;
 };
 
+/** The wish for another game. Among friends everyone is asked, and it starts when all have said yes. */
+export type Again = {
+  ask(): void;
+  /** Said yes already, and waiting for the others. */
+  asked?: boolean;
+  /** Who is ready, or who is still waited for. */
+  status?: string | null;
+  /** Starts without waiting; only the host can. */
+  now?: () => void;
+};
+
+/** Who wants another game, by name, as one player sees it. */
+export type Votes = { asked: boolean; ready: string[]; waiting: string[] };
+
 /** What every game's board needs, whoever plays. */
 export type BoardProps<Update, Action> = {
   source: Source<Update, Action>;
@@ -24,8 +38,8 @@ export type BoardProps<Update, Action> = {
   dealt: boolean;
   /** The button at the bottom; it asks first during a game. */
   quit: { label: string; question: string; confirm: string; run(): void };
-  /** At the end: another game, or null when the host decides about that. */
-  again: (() => void) | null;
+  /** At the end: another game. */
+  again: Again;
   exit: { label: string; run(): void };
   /** Covers the game while it cannot go on. */
   pause?: ReactNode;
@@ -84,8 +98,8 @@ export type PartyGame<State, Action, Update> = PartyRules<State, Action, Update>
 
 export type ToGuest<Update> =
   | { t: 'lobby'; names: Names }
-  | { t: 'game'; game: number; names: Names; missing: string[]; update: Update }
-  | { t: 'people'; names: Names; missing: string[] }
+  | { t: 'game'; game: number; names: Names; missing: string[]; update: Update; votes?: Votes | null }
+  | { t: 'people'; names: Names; missing: string[]; votes?: Votes | null }
   | { t: 'full' }
   | { t: 'other' } // the host is playing a different game
   | { t: 'elsewhere' } // another window of this phone has taken over
@@ -94,6 +108,7 @@ export type ToGuest<Update> =
 export type ToHost<Action> =
   | { t: 'hello'; id: string; name: string; plays?: string }
   | { t: 'act'; game: number; action: Action }
+  | { t: 'again'; game: number }
   | { t: 'leave' };
 
 /** Lets screens follow something that changes by itself. */

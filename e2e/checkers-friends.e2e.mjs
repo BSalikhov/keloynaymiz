@@ -106,12 +106,14 @@ export default {
     await tap(host, 'c3', 'e5');
     await until(() => host.getByTestId('result').innerText(), 'You won!');
     await until(() => anna.getByTestId('result').innerText(), 'You lost');
-    assert.equal(await anna.getByTestId('play-again').count(), 0);
-    for (const id of ['board', 'result', 'new-game']) {
+    for (const id of ['board', 'result', 'new-game', 'play-again']) {
       const box = await anna.getByTestId(id).boundingBox();
       assert.ok(box.y >= 0 && box.y + box.height <= 568, id);
     }
     await host.getByTestId('play-again').click();
+    await until(() => host.getByTestId('again-status').innerText(), 'Waiting for Anna');
+    await until(() => anna.getByTestId('again-status').innerText(), 'Ready to play again: Bek');
+    await anna.getByTestId('play-again').click();
     await until(() => status(anna), 'Your move'); // Anna is white now
     await until(() => status(host), 'Anna to move');
     assert.equal(await host.evaluate(() => localStorage.getItem('zerikma:stats:checkers')), null);
@@ -155,8 +157,15 @@ export default {
       const box = (page, id) => page.getByTestId(id).boundingBox();
       const before = [await box(host, 'board'), await box(anna, 'board')];
       await tap(host, 'c3', 'e5');
-      for (const [i, page, ids] of [[0, host, ['new-game', 'play-again']], [1, anna, ['wait-host', 'new-game']]]) {
+      for (const [i, page, ids, wish] of [
+        [0, host, ['new-game', 'play-again']],
+        [1, anna, ['new-game', 'play-again']],
+        [0, host, ['again-status', 'new-game', 'start-now'], host],
+        [1, anna, ['again-status', 'new-game', 'play-again']],
+      ]) {
         await page.getByTestId('result').waitFor();
+        await wish?.getByTestId('play-again').click();
+        for (const id of ids) await page.getByTestId(id).waitFor();
         assert.deepEqual(await box(page, 'board'), before[i], locale);
         for (const id of ids) {
           const b = await box(page, id);
@@ -165,5 +174,17 @@ export default {
       }
     };
     await Promise.all(['en-US', 'ru-RU', 'uz-UZ'].map(play));
+  },
+
+  'with only a computer left to play against, the next game starts at once': async ({ open }) => {
+    const state = { board: { pieces: pieces('c3 a1', 'd4'), turn: 'w', quiet: 0, seen: [] }, white: 0 };
+    const players = [{ id: 'h', name: 'Bek', kind: 'host' }, { id: 'a', name: 'Anna', kind: 'friend' }];
+    const host = await open('/game/checkers', {}, { me: { v: 1, data: { id: 'h', name: 'Bek' } }, 'friends:checkers': { v: 1, data: { state, level: 'easy', players } } });
+    await host.getByTestId('friends').click();
+    await host.getByTestId('continue-friends').click();
+    await host.getByTestId('take-over-1').click();
+    await tap(host, 'c3', 'e5');
+    await host.getByTestId('play-again').click(); // nobody else to ask
+    await until(() => host.getByTestId('result').count(), 0);
   },
 };

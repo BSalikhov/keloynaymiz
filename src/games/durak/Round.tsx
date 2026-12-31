@@ -284,7 +284,7 @@ export function Round(props: BoardProps<Update, Action>) {
         />
 
         <Body testID="status" style={styles.status}>
-          {end === null ? status : title}
+          {end === null ? status : ((closed && again.status) || title)}
         </Body>
 
         <Hand
@@ -333,6 +333,17 @@ export function Round(props: BoardProps<Update, Action>) {
               onPress={() => (finished ? exit.run() : setAsking(true))}
               style={styles.half}
             />
+            {end !== null && closed && (
+              <Button
+                testID="play-again"
+                label={t('playAgain')}
+                onPress={() => {
+                  if (!again.asked) again.ask();
+                  setClosed(false); // the dialog shows who is still waited for
+                }}
+                style={styles.half}
+              />
+            )}
             {!finished && (
               <Button
                 testID={defending ? 'take' : 'done'}
@@ -349,7 +360,7 @@ export function Round(props: BoardProps<Update, Action>) {
             title={title}
             winners={view.counts.flatMap((_, seat) => (seat === end ? [] : [seatName(seat)]))}
             loser={end === 'draw' ? null : seatName(end)}
-            onAgain={again}
+            again={again}
             exit={exit}
             onClose={() => setClosed(true)}
           />

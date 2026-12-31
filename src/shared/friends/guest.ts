@@ -1,4 +1,4 @@
-import { Changing, type Names, type PartyRules, type Person, type Source, type ToGuest, type ToHost } from './party';
+import { Changing, type Names, type PartyRules, type Person, type Source, type ToGuest, type ToHost, type Votes } from './party';
 import type { Wire } from './wire';
 
 /** A friend's phone: it shows what the host sends and asks for moves. */
@@ -12,6 +12,8 @@ export class Guest<State, Action, Update> extends Changing {
   sitting = 0;
   /** False when returning to a game, whose first hand is not dealt anew. */
   dealt = true;
+  /** Who wants another game; null while one is going on. */
+  votes: Votes | null = null;
   private returning = false;
   private update: Update | null = null;
   private shows = new Set<(update: Update) => void>();
@@ -53,6 +55,14 @@ export class Guest<State, Action, Update> extends Changing {
     act: (action) => this.tell({ t: 'act', game: this.game, action }),
   };
 
+  /** Asks for another game. */
+  again() {
+    // Shown at once; the host's answer follows and replaces it.
+    this.votes = { ready: [], waiting: [this.names[0] ?? ''], ...this.votes, asked: true };
+    this.changed();
+    this.tell({ t: 'again', game: this.game });
+  }
+
   leave() {
     this.tell({ t: 'leave' });
     this.stage = 'over';
@@ -78,6 +88,7 @@ export class Guest<State, Action, Update> extends Changing {
         this.returning = false;
       } else {
         this.missing = m.missing;
+        this.votes = m.votes ?? null;
         if (m.t === 'game') {
           const next = this.returning || m.game !== this.game;
           if (next) {

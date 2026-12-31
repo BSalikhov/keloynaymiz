@@ -6,6 +6,7 @@ import { load } from '@/shared/storage';
 import { ROUND_MS, type Update } from './engine';
 import { durakParty } from './party';
 import { legalActions, type Action } from './rules';
+import { deal } from './testing';
 
 const ROOM_KEY = roomKey('durak');
 const isSaved = isSavedRoom(durakParty);
@@ -143,6 +144,78 @@ test('a whole game is played to the end across the lines, with a computer in the
   expect(anna.game).toBe(2);
   expect(anna.source.current().end).toBeNull();
   expect(anna.source.current().view.hand).toHaveLength(6);
+});
+
+describe('playing again', () => {
+  /** Three people whose game has just ended. */
+  function ended() {
+    const state = deal(['', 'h9 dK', ''], '', { attacker: 1, defender: 0, turn: 1 });
+    const room = HostRoom.resume(durakParty, { state, level: 'easy', players: [{ ...me, kind: 'host' }, { id: 'a', name: 'Anna', kind: 'friend' }, { id: 'b', name: 'Ali', kind: 'friend' }] }, me);
+    return { room, anna: join(room, 'a', 'Anna'), ali: join(room, 'b', 'Ali') };
+  }
+
+  test('the next game starts once everyone wants it, whoever asks first', () => {
+    const { room, anna, ali } = ended();
+    const { game } = room;
+    anna.guest.again();
+    expect(room.votes(0)).toEqual({ asked: false, ready: ['Anna'], waiting: ['Bek', 'Ali'] });
+    expect(ali.guest.votes).toEqual({ asked: false, ready: ['Anna'], waiting: ['Bek', 'Ali'] });
+    expect(anna.guest.votes).toEqual({ asked: true, ready: ['Anna'], waiting: ['Bek', 'Ali'] });
+    room.wantAgain(0);
+    anna.guest.again(); // twice is still once
+    expect(room.game).toBe(game);
+    ali.guest.again();
+    expect(room.game).toBe(game + 1);
+    expect(ali.guest.source.current().end).toBeNull();
+    for (const votes of [room.votes(0), anna.guest.votes, ali.guest.votes]) expect(votes).toBeNull();
+    room.end();
+  });
+
+  test('the host may start without waiting, and is not held up by someone who left', () => {
+    const { room, anna, ali } = ended();
+    const { game } = room;
+    ali.guest.leave();
+    room.wantAgain(0);
+    anna.guest.again();
+    expect(room.game).toBe(game);
+    expect(room.votes(0)?.waiting).toEqual(['Ali']);
+    room.again();
+    expect(room.game).toBe(game + 1);
+    expect(room.missing()).toEqual(['Ali']); // back by a new scan, or the computer plays
+    room.end();
+  });
+
+  test('someone who comes back still sees who is ready', () => {
+    const { room, anna, ali } = ended();
+    anna.guest.again();
+    ali.theirs.close();
+    expect(join(room, 'b', 'Ali').guest.votes?.ready).toEqual(['Anna']);
+    room.end();
+  });
+
+  test('nobody can ask during a game, for another game, or without a seat', () => {
+    const room = newRoom();
+    const anna = join(room, 'a', 'Anna');
+    room.start('easy');
+    anna.guest.again();
+    room.wantAgain(0);
+    expect(room.game).toBe(1);
+    expect(room.votes(0)).toBeNull();
+    room.end();
+    const over = ended();
+    over.anna.theirs.send({ t: 'again', game: 99 });
+    over.anna.theirs.send({ t: 'again' });
+    expect(over.room.votes(0)?.ready).toEqual([]);
+    over.room.end();
+  });
+
+  test('against computers alone it starts at once', () => {
+    const state = deal(['', 'h9 dK'], '', { attacker: 1, defender: 0, turn: 1 });
+    const room = HostRoom.resume(durakParty, { state, level: 'easy', players: [{ ...me, kind: 'host' }, { id: '', name: '', kind: 'computer' }] }, me);
+    room.wantAgain(0);
+    expect(room.game).toBe(2);
+    room.end();
+  });
 });
 
 test('a friend cannot move for somebody else or play a card they do not have', () => {

@@ -163,7 +163,13 @@ export default {
     await anna.getByTestId('result').waitFor();
     assert.equal(await anna.getByTestId('result').innerText(), 'You won!');
     assert.equal(await anna.getByTestId('loser').innerText(), 'Bek');
-    assert.equal(await anna.getByTestId('play-again').count(), 0);
+    // Anna wants another; Bek sees it, also with the results put away, and says yes.
+    await host.getByTestId('close-dialog').click({ position: { x: 5, y: 5 } });
+    await until(() => host.getByTestId('result').count(), 0);
+    await anna.getByTestId('play-again').click();
+    await until(() => anna.getByTestId('again-status').innerText(), 'Waiting for Bek');
+    assert.equal(await anna.getByTestId('start-now').count(), 0); // only the host can go ahead alone
+    await until(() => host.getByTestId('status').innerText(), 'Ready to play again: Anna');
     await host.getByTestId('play-again').click();
     await until(async () => (await hand(anna)).length, (n) => n >= 5);
     await until(() => anna.getByTestId('result').count(), 0);

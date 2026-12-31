@@ -1,5 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import type { Again } from '@/shared/friends/party';
 import { useText } from '@/shared/i18n';
 import { useTheme } from '@/shared/theme';
 import { Body, Button } from '@/shared/ui';
@@ -9,11 +10,11 @@ export function EndDialog(props: {
   title: string;
   winners: string[];
   loser: string | null;
-  /** Null when somebody else decides about another game. */
-  onAgain: (() => void) | null;
+  again: Again;
   exit: { label: string; run(): void };
   onClose(): void;
 }) {
+  const { again } = props;
   const t = useText();
   const { colors, display, radius } = useTheme();
   return (
@@ -40,12 +41,15 @@ export function EndDialog(props: {
               </View>
             </View>
           )}
-          {props.onAgain ? (
-            <Button testID="play-again" label={t('newGame')} onPress={props.onAgain} />
-          ) : (
-            <Body muted style={styles.wait}>
-              {t('waitHost')}
+          {again.status && (
+            <Body testID="again-status" style={styles.wait}>
+              {again.status}
             </Body>
+          )}
+          {!again.asked ? (
+            <Button testID="play-again" label={t('playAgain')} onPress={again.ask} />
+          ) : (
+            again.now && <Button testID="start-now" label={t('startNow')} onPress={again.now} />
           )}
           <Button quiet testID="change-setup" label={props.exit.label} onPress={props.exit.run} />
         </View>

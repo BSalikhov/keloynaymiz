@@ -244,4 +244,44 @@ export default {
     await page.getByTestId('create-game').click();
     await page.getByTestId('add-friend').waitFor();
   },
+
+  'Durak over the internet: everyone asks for another game, and it starts': async ({ open }) => {
+    const c = (name) => 'shdc'.indexOf(name[0]) * 9 + ['6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'].indexOf(name.slice(1));
+    const hands = [['h9'], ['h6'], []].map((h) => h.map(c));
+    const used = new Set(hands.flat());
+    const state = {
+      hands, deck: [], trumpCard: c('s6'), table: [], attacker: 0, defender: 1, turn: 0, open: false, passing: true, neighbours: true, taking: false, passed: [false, false, false],
+      firstRound: false, limit: 1, discard: Array.from({ length: 36 }, (_, i) => i).filter((x) => !used.has(x)), known: [[], [], []], last: null,
+    };
+    const players = [['h', 'Bek', 'host'], ['a', 'Anna', 'friend'], ['b', 'Ali', 'friend']].map(([id, name, kind]) => ({ id, name, kind }));
+    const code = String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
+    const small = { viewport: { width: 320, height: 568 } };
+    const host = await open('/game/durak', small, {
+      me: { v: 1, data: { id: 'h', name: 'Bek' } },
+      'friends:durak': { v: 1, data: { state, level: 'easy', players, online: { code, key: '0123456789abcdef0123456789abcdef' } } },
+    });
+    await host.getByTestId('friends').click();
+    await host.getByTestId('continue-friends').click();
+    await host.getByTestId('room-code').waitFor();
+    const friends = [];
+    for (const [id, name] of [['a', 'Anna'], ['b', 'Ali']]) {
+      const page = await open(`/?game=durak&room=${code}`, small, { me: { v: 1, data: { id, name } } });
+      await page.getByTestId('hand').waitFor();
+      friends.push(page);
+    }
+    const [anna, ali] = friends;
+    await gone(host, 'waiting');
+    await host.getByTestId('card-h9').click();
+    await anna.getByTestId('take').click();
+    for (const page of [host, anna, ali]) await page.getByTestId('result').waitFor();
+    await ali.getByTestId('play-again').click();
+    await until(() => host.getByTestId('again-status').innerText(), 'Ready to play again: Ali');
+    await host.getByTestId('play-again').click();
+    await until(() => host.getByTestId('again-status').innerText(), 'Waiting for Anna');
+    await anna.getByTestId('play-again').click();
+    for (const page of [host, anna, ali]) {
+      await gone(page, 'result');
+      await until(() => page.locator('[data-testid^=card-]').count(), (n) => n >= 5);
+    }
+  },
 };

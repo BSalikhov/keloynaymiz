@@ -183,6 +183,8 @@ over Wi-Fi or a phone's hotspot, without internet, once both have scanned a code
 - The host creates a game. For each friend: the friend scans the host's code, the
   host scans the friend's. The host's phone runs the game and sends each phone
   only its own view. Codes can also be passed on as text.
+- After a game everyone gets a Play again button and sees who is ready. The next game
+  starts once all have tapped it; the host can also start without waiting.
 - If someone drops out, the game waits. They come back to their cards by scanning
   again, or the computer plays for them until they do.
 - The host's phone keeps the game; after closing it, friends scan again.

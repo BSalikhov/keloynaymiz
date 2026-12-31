@@ -65,7 +65,7 @@ export function Play(props: {
       nameOf={(seat) => (many ? `🤖 ${seat}` : `${t('computer')} ${seat}`)}
       dealt={dealt}
       quit={{ label: t('newGame'), question: t('newGameAsk'), confirm: t('startOver'), run: onNewGame }}
-      again={onAgain}
+      again={{ ask: onAgain }}
       exit={{ label: t('changeSetup'), run: onNewGame }}
     />
   );

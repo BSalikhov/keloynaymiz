@@ -15,6 +15,8 @@ Last updated: 2026-12-30
   switched off. Cards in 3D that turn over, lean and cast shadows
 - The same colors on Android as on the iPhone: Android browsers with a dark mode of their own no longer turn white cards
   and QR codes black (the page says it handles dark itself)
+- Playing again with friends: after a game everyone can ask for another, sees who is ready, and the next
+  one starts when all are
 - Playing with friends without internet, connected by scanning QR codes. Tried on real phones over a hotspot (Durak).
 - Playing Durak and checkers over the internet with friends, by link or code, with a notification that calls back whoever
   closes the app during a game. The game server runs on the owner's free Cloudflare account and is updated by each push to

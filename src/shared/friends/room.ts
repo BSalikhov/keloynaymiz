@@ -12,6 +12,7 @@ import {
   type Source,
   type ToGuest,
   type ToHost,
+  type Votes,
 } from './party';
 import { isPlace, type HostPlace } from './online';
 import type { Wire } from './wire';
@@ -58,6 +59,7 @@ export class HostRoom<State, Action, Update> extends Changing {
   /** Where this game is on the internet, if it is there. */
   online?: HostPlace;
   private players: Player[];
+  private wanting = new Set<Player>(); // who has asked for another game
   private shows = new Set<(update: Update) => void>();
 
   constructor(
@@ -116,6 +118,7 @@ export class HostRoom<State, Action, Update> extends Changing {
         else wire.send({ t: 'other' } satisfies ToGuest<Update>);
       } else if (m.t === 'act' && player?.wire === wire && m.game === this.game && m.action)
         this.engine?.play(this.players.indexOf(player), m.action);
+      else if (m.t === 'again' && player?.wire === wire && m.game === this.game) this.wantAgain(this.players.indexOf(player));
       else if (m.t === 'leave' && player?.wire === wire) this.gone(player);
     };
     wire.onOnline = (online) => {
@@ -153,6 +156,23 @@ export class HostRoom<State, Action, Update> extends Changing {
     this.again();
   }
 
+  /** One player's wish for another game. It starts when every person has it. */
+  wantAgain(seat: number) {
+    if (!this.engine || !this.rules.isOver(this.engine.state)) return;
+    this.wanting.add(this.players[seat]);
+    if (this.votes(0)?.waiting.length) this.refresh();
+    else this.again();
+  }
+
+  /** Null while a game goes on. */
+  votes(seat: number): Votes | null {
+    if (!this.engine || !this.rules.isOver(this.engine.state)) return null;
+    const people = this.players.filter((p) => p.kind !== 'computer');
+    const names = (wants: boolean) => people.filter((p) => this.wanting.has(p) === wants).map((p) => p.name);
+    return { asked: this.wanting.has(this.players[seat]), ready: names(true), waiting: names(false) };
+  }
+
+  /** Starts another game at once. */
   again() {
     this.dealt = true;
     this.play(this.rules.deal(this.players.length, this.picked, this.engine?.state ?? null));
@@ -221,6 +241,7 @@ export class HostRoom<State, Action, Update> extends Changing {
 
   private play(state: State) {
     this.engine?.stop();
+    this.wanting.clear();
     this.game++;
     const { rules } = this;
     this.engine = rules.run({
@@ -233,6 +254,7 @@ export class HostRoom<State, Action, Update> extends Changing {
           if (seat > 0) this.sendGame(p, rules.updateFor(seat, before, action, after, by));
         });
         this.shows.forEach((show) => show(rules.updateFor(0, before, action, after, by)));
+        if (rules.isOver(after)) this.refresh(); // now everyone can ask for another game
       },
     });
     this.keep(state);
@@ -255,14 +277,16 @@ export class HostRoom<State, Action, Update> extends Changing {
       names: this.names(),
       missing: this.missing(),
       update,
+      votes: this.votes(this.players.indexOf(player)),
     } satisfies ToGuest<Update>);
   }
 
   private refresh() {
     const [names, missing] = [this.names(), this.missing()];
     this.engine?.setPaused(missing.length > 0);
-    const message: ToGuest<Update> = this.engine ? { t: 'people', names, missing } : { t: 'lobby', names };
-    for (const p of this.players) p.wire?.send(message);
+    this.players.forEach((p, seat) =>
+      p.wire?.send((this.engine ? { t: 'people', names, missing, votes: this.votes(seat) } : { t: 'lobby', names }) satisfies ToGuest<Update>),
+    );
     this.changed();
   }
 }

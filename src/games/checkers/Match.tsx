@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { useFeedback } from '@/shared/feedback';
-import type { BoardProps } from '@/shared/friends/party';
+import type { Again, BoardProps } from '@/shared/friends/party';
 import { useText, type TextKey } from '@/shared/i18n';
 import { useTheme } from '@/shared/theme';
 import { Body, Button } from '@/shared/ui';
@@ -32,7 +32,7 @@ const startsWith = (path: number[], head: number[]) => head.every((c, i) => path
  */
 export function Match(
   props: Omit<BoardProps<Update, Move>, 'nameOf' | 'again' | 'dealt'> & {
-    again?: (() => void) | null;
+    again?: Again;
     shared?: boolean;
     /** Shown while the other side is to move. */
     waitText: string;
@@ -176,9 +176,9 @@ export function Match(
             </>
           ) : (
             <>
-              {end !== null && again === null && (
-                <Body muted testID="wait-host" style={styles.wait}>
-                  {t('waitHost')}
+              {end !== null && again?.status && (
+                <Body muted testID="again-status" style={styles.wait}>
+                  {again.status}
                 </Body>
               )}
               <View style={styles.row}>
@@ -189,7 +189,12 @@ export function Match(
                   onPress={() => (end === null ? setAsking(true) : exit.run())}
                   style={styles.half}
                 />
-                {end !== null && again && <Button testID="play-again" label={t('newGame')} onPress={again} style={styles.half} />}
+                {end !== null && again && !again.asked && (
+                  <Button testID="play-again" label={t('playAgain')} onPress={again.ask} style={styles.half} />
+                )}
+                {end !== null && again?.asked && again.now && (
+                  <Button testID="start-now" label={t('startNow')} onPress={again.now} style={styles.half} />
+                )}
               </View>
             </>
           )}
