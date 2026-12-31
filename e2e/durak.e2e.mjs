@@ -529,6 +529,18 @@ export default {
     assert.equal(await page.locator('[data-testid^=waited-]').count(), 0); // it waits for me
   },
 
+  'number cards show as many suits as they are worth, and an ace one': async ({ open }) => {
+    const page = await open('/game/durak', { viewport: { width: 320, height: 568 } }, saved(['s6 h7 d8 c9 h10 cA sJ', 'h9 dJ'], { deck: 's7 c7 c8' }));
+    await page.getByTestId('card-s6').waitFor();
+    for (const [name, count] of [['s6', 6], ['h7', 7], ['d8', 8], ['c9', 9], ['h10', 10], ['cA', 1], ['sJ', 0]]) {
+      const pips = page.getByTestId(`card-${name}`).getByTestId('pips');
+      assert.equal(await pips.locator('path').count(), count, name);
+      if (!count) continue;
+      const [a, b] = [await pips.boundingBox(), await page.getByTestId(`card-${name}`).boundingBox()];
+      assert.ok(a.x >= b.x && a.x + a.width <= b.x + b.width + 1 && a.y >= b.y && a.y + a.height <= b.y + b.height + 1, `${name} sticks out`);
+    }
+  },
+
   'jacks, queens and kings have a figure on them; other cards do not': async ({ open }) => {
     const page = await open('/game/durak', { viewport: { width: 320, height: 568 } }, saved(['sJ hQ dK cA h6 d10', 'h9 dJ'], { deck: 's6 c7 c8' }));
     await page.getByTestId('card-sJ').waitFor();
