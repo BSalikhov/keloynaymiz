@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 ## Done and live
 
@@ -24,22 +24,20 @@ Last updated: 2026-12-30
 
 ## Under way
 
-- Nothing
+- Chess: against the computer, two on one phone, or a friend on another phone, in its own session. Chosen by the owner.
 
 ## Next: the owner decides
 
 - Later, after online play with friends: playing online with strangers. See
   `docs/superpowers/plans/2026-12-30-online-strangers.md`
-- Another game. The owner has not chosen yet; suggested order, looked up on 2026-12-30:
-  1. Chess: alone or with a friend, medium. Suggested first: chess apps rank near the top in Uzbekistan, and the board,
-     computer player and friends rooms of checkers can be reused
-  2. Block puzzle (fit shapes into a grid, fill lines): alone, small
-  3. Tile matching (find and clear matching tiles from a pile): alone, medium
-  4. Backgammon (narde): alone or with a friend, medium
-  5. Ludo (dice race, 2-4 players): alone or with friends, medium
-  6. Dominoes (2-4 players): alone or with friends, medium
-  7. Arrow puzzle (send every arrow off the board in the right order): alone, medium
-  8. Sea battle: alone or with a friend, medium
+- Another game after chess. Suggested order, looked up on 2026-12-30:
+  1. Block puzzle (fit shapes into a grid, fill lines): alone, small
+  2. Tile matching (find and clear matching tiles from a pile): alone, medium
+  3. Backgammon (narde): alone or with a friend, medium
+  4. Ludo (dice race, 2-4 players): alone or with friends, medium
+  5. Dominoes (2-4 players): alone or with friends, medium
+  6. Arrow puzzle (send every arrow off the board in the right order): alone, medium
+  7. Sea battle: alone or with a friend, medium
 - Polishing, after playing with friends
 - The app stores. Needs a paid Apple account ($99 a year) for iPhones and a Google Play account.
 
