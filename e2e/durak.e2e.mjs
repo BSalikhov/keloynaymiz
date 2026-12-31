@@ -529,6 +529,18 @@ export default {
     assert.equal(await page.locator('[data-testid^=waited-]').count(), 0); // it waits for me
   },
 
+  'jacks, queens and kings have a figure on them; other cards do not': async ({ open }) => {
+    const page = await open('/game/durak', { viewport: { width: 320, height: 568 } }, saved(['sJ hQ dK cA h6 d10', 'h9 dJ'], { deck: 's6 c7 c8' }));
+    await page.getByTestId('card-sJ').waitFor();
+    const people = async (name) => page.getByTestId(`card-${name}`).getByTestId('figure').count();
+    for (const name of ['sJ', 'hQ', 'dK']) {
+      assert.equal(await people(name), 1, name);
+      const [figure, face] = [await page.getByTestId(`card-${name}`).getByTestId('figure').boundingBox(), await page.getByTestId(`card-${name}`).boundingBox()];
+      assert.ok(figure.x >= face.x - 1 && figure.x + figure.width <= face.x + face.width + 1 && figure.y + figure.height <= face.y + face.height + 1, `${name} sticks out`);
+    }
+    for (const name of ['h6', 'd10', 'cA']) assert.equal(await people(name), 0, name);
+  },
+
   'a new game asks first': async ({ open }) => {
     const page = await open('/game/durak', {}, saved(['h6 cA', 'h9 dK']));
     await page.getByTestId('new-game').click();

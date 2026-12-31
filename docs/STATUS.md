@@ -14,7 +14,8 @@ Last updated: 2026-12-31
   animations, and fireworks when a level is won
 - Durak for 2-6, against computers or people on separate phones. Attackers throw in while the defender thinks, the
   starter goes first (the others wait for "Done"; no person is ever skipped), only the defender's neighbours attack (or everyone, a match setting), and passing on can be
-  switched off. Colors show who attacks, waits and defends, and whoever takes says so in a bubble. Cards in 3D that turn over, lean and cast shadows
+  switched off. Colors show who attacks, waits and defends, and whoever takes says so in a bubble. Cards in 3D that turn over, lean and cast shadows,
+  with classic mirrored figures on jacks, queens and kings
 - The same colors on Android as on the iPhone: Android browsers with a dark mode of their own no longer turn white cards
   and QR codes black (the page says it handles dark itself)
 - Playing again with friends: after a game everyone can ask for another, sees who is ready, and the next
@@ -26,7 +27,8 @@ Last updated: 2026-12-31
 
 ## Under way
 
-Nothing.
+- One connection for every game with friends: connect once, then play Durak, checkers and chess one after another. Agreed
+  with the owner on 2026-12-31, not built yet. Design: `docs/superpowers/specs/2026-12-31-one-connection-design.md`
 
 ## Next: the owner decides
 
@@ -64,6 +66,8 @@ Nothing.
 
 ## Known small problems
 
+- The app moved from `/keloynaymiz/` to `/zerikma/` on 2026-12-30. Copies added to a home screen from the old address never
+  update; they must be added again from the new one, and their results stay behind.
 - Screen readers do not say which checkers are kings.
 - An installed (store) version would ask for the microphone without needing it. Before building one, turn off
   recording and background playback in the `expo-audio` plugin in `app.config.ts`.

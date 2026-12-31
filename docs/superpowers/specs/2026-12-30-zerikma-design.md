@@ -180,7 +180,10 @@ Chosen by the owner on 2026-12-31, without details; everything marked **(call)**
 - Cards look solid: lit from the upper left, with thickness and shadows. Those from
   the deck and from other players turn over on the way, beaten ones turn face down.
   A dragged card leans with the finger. The deck is a pile that gets thinner; the
-  backs carry an ikat pattern. Without this movement if the phone asks for less.
+  backs carry an ikat pattern. Jacks, queens, kings and aces follow the classic
+  deck, as the owner's sample does, in a plainer drawing of our own: jacks, queens and
+  kings are framed, mirrored top and bottom, with white faces and four flat colors; an
+  ace is one large suit. The letter stays large at the left, for overlapping cards. Without this movement if the phone asks for less.
 - At the end a dialog names everyone who got away and the durak, and offers
   another game with the same settings.
 
