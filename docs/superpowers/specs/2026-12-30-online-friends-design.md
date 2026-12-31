@@ -3,6 +3,8 @@
 The owner agreed on 2026-12-30: friends join by link or code, without signing up. Strangers come later
 (`docs/superpowers/plans/2026-12-30-online-strangers.md`). Items marked **(call)** were decided while building.
 
+Since 2026-12-31 the code belongs to a group that plays any of the games: `2026-12-31-one-connection-design.md`.
+
 ## What people see
 
 - "Play with friends" asks where the friends are: **Nearby** (as before, no internet) or **Over the internet**.

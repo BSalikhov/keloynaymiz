@@ -20,7 +20,7 @@ export function LineState({ line }: { line: Line }) {
   );
 }
 
-/** The code of the group and a way to send it. `again` is for a friend who has been in it already. */
+/** The code of the group and a way to send it. `again` is for people who know how it goes. */
 export function Invite({ code, quiet, again }: { code: string; quiet?: boolean; again?: boolean }) {
   const t = useText();
   const { colors, display } = useTheme();

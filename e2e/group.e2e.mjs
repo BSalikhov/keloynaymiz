@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 
-async function until(read, expected, tries = 200) {
+async function until(read, expected, ms = 15_000) {
   let last;
-  for (let i = 0; i < tries; i++) {
+  for (const end = Date.now() + ms; Date.now() < end; ) {
     last = await read().catch((e) => e.message);
     if (typeof expected === 'function' ? expected(last) : last === expected) return last;
     await new Promise((r) => setTimeout(r, 50));
@@ -170,16 +170,27 @@ export default {
   },
 
   'a phone with the previous version is told apart': async ({ open }) => {
-    const { host, code } = await online(open, []);
     const old = await open('/settings');
-    const answer = await old.evaluate((room) => new Promise((done) => {
+    const come = (code) => old.evaluate((room) => new Promise((done) => {
       const line = new WebSocket(`ws://127.0.0.1:8787/${room}`, ['k1', 'guest']);
       line.onmessage = ({ data }) => {
         if (data === 'h1') line.send(`m${JSON.stringify({ t: 'hello', id: 'o', name: 'Vali', plays: 'durak' })}`);
         if (data[0] === 'm') done(data);
       };
     }), code);
-    assert.equal(answer, 'm{"t":"other"}');
+    const { host, code } = await online(open, []);
+    assert.equal(await come(code), 'm{"t":"other"}');
     await until(text(host, 'outdated'), (s) => s.startsWith('Vali has an old version'));
+
+    // The host has the new version already, and goes on with a game from before; the friend comes back with the old one.
+    const start = { pieces: [{ id: 0, side: 'w', king: false, cell: 42 }, { id: 1, side: 'b', king: false, cell: 1 }], turn: 'w', quiet: 0, seen: [] };
+    const players = [{ id: 'h', name: 'Bek', kind: 'host' }, { id: 'o', name: 'Vali', kind: 'friend' }];
+    const place = { code: String(Math.floor(Math.random() * 1e9)).padStart(9, '0'), key: '0123456789abcdef0123456789abcdef' };
+    const later = await open('/', {}, { ...me('h', 'Bek'), 'friends:checkers': { v: 1, data: { state: { board: start, white: 0 }, level: 'easy', players, online: place } }, 'online:checkers': { v: 1, data: place } });
+    await later.getByTestId('open-friends').click();
+    await later.getByTestId('continue-friends').click();
+    await later.getByTestId('room-code').waitFor();
+    assert.equal(await come(place.code), 'm{"t":"other"}');
+    await until(text(later, 'outdated'), (s) => s.startsWith('Vali has an old version'));
   },
 };

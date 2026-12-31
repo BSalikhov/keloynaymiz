@@ -57,7 +57,9 @@ export function HostScreen({ games, group, line, Frame, onClose }: Props & { Fra
     />
   );
   const byInternet =
-    line && (line.open ? <Invite code={line.place.code} quiet={group.names().length > 1} again={!!table} /> : <LineState line={line} />);
+    line && (line.open ? <Invite code={line.place.code} quiet={group.names().length > 1} again={!!table || group.names().length > 1} /> : <LineState line={line} />);
+
+  const outdated = group.outdated && <Body testID="outdated">{t('oldFriend').replace('{name}', group.outdated)}</Body>;
 
   if (!table || !game) {
     const end = () => {
@@ -75,7 +77,7 @@ export function HostScreen({ games, group, line, Frame, onClose }: Props & { Fra
             <>
               {!group.isFull() && byInternet}
               {allow && line?.open && <CallBack onAllow={allow} />}
-              {group.outdated && <Body testID="outdated">{t('oldFriend').replace('{name}', group.outdated)}</Body>}
+              {outdated}
               <People names={group.names()} away={group.away()} onRemove={(i) => group.remove(i)} />
               {!group.isFull() && !line && (
                 <Button testID="add-friend" quiet={group.names().length > 1} label={t('addFriend')} onPress={() => setInviting(true)} />
@@ -99,6 +101,7 @@ export function HostScreen({ games, group, line, Frame, onClose }: Props & { Fra
   ) : (
     <>
       <Body testID="waiting">{t('waitingFor').replace('{name}', missing.join(', '))}</Body>
+      {outdated}
       {byInternet || <Button testID="connect-again" label={t('connectAgain')} onPress={() => setInviting(true)} />}
       {table.missingSeats().map((seat, i) => (
         <Button

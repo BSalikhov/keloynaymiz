@@ -20,6 +20,9 @@ Last updated: 2026-12-31
   and QR codes black (the page says it handles dark itself)
 - Playing again with friends: after a game everyone can ask for another, sees who is ready, and the next
   one starts when all are
+- One connection for every game with friends: "Play with friends" on the home screen (or inside a game), connect once, then
+  play Durak, checkers and chess one after another. The host picks the game, and who plays when more are connected than it
+  takes; the others wait and can play next time. Up to six people. Design: `docs/superpowers/specs/2026-12-31-one-connection-design.md`
 - Playing with friends without internet, connected by scanning QR codes. Tried on real phones over a hotspot (Durak).
 - Playing Durak, checkers and chess over the internet with friends, by link or code, with a notification that calls back whoever
   closes the app during a game. The game server runs on the owner's free Cloudflare account and is updated by each push to
@@ -27,8 +30,7 @@ Last updated: 2026-12-31
 
 ## Under way
 
-- One connection for every game with friends: connect once, then play Durak, checkers and chess one after another. Agreed
-  with the owner on 2026-12-31, not built yet. Design: `docs/superpowers/specs/2026-12-31-one-connection-design.md`
+Nothing.
 
 ## Next: the owner decides
 
@@ -58,6 +60,8 @@ Last updated: 2026-12-31
   notifications could not be tested.
 - Does the Uzbek read naturally?
 - Do sounds work on an iPhone? It could not be tested.
+- One connection for all games: does it work on real phones, nearby and over the internet? Tried only in test browsers.
+- With friends: a friend who taps "Leave" leaves the group, not only the game. Is that what people expect?
 - Do checkers and chess with a friend work on real phones?
 - Chess: are the three levels right (easy is meant to be beatable by a beginner), and does "hard" answer within about a
   second on real phones without the screen stopping? Tested only with a slowed-down computer.

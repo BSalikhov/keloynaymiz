@@ -29,11 +29,13 @@ first visit the app works offline; a new version starts at the next launch.
 ## Playing with friends
 
 `src/shared/friends/` connects phones directly (WebRTC, no server; the QR codes
-carry the connection details) and holds the lobby, the host's room and the guest's
-side. A game joins in with a `party.ts` (see `PartyGame`).
+carry the connection details). The connection belongs to a group, not to a game: `group.ts` is the host's side (who is
+connected, which game is next and who plays it), `table.ts` one game under way in it, `guest.ts` a friend's side. All of it
+shows at `/friends` (`Friends.tsx`), wherever people came from. A game joins in with a `party.ts` (see `PartyGame`), given
+as `party` in its `Game`. Design: `docs/superpowers/specs/2026-12-31-one-connection-design.md`
 
 Over the internet the same messages go through the small server in `server/`, a Cloudflare Worker with one Durable
-Object for each game (`online.ts`; design: `docs/superpowers/specs/2026-12-30-online-friends-design.md`). The app offers
+Object for each group (`online.ts`; design: `docs/superpowers/specs/2026-12-30-online-friends-design.md`). The app offers
 this only when it knows the server's address: `SERVER` in `online.ts`, or `EXPO_PUBLIC_ONLINE_SERVER` when building.
 
 ## Put the server online

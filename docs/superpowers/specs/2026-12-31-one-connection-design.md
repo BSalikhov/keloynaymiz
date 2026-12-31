@@ -56,6 +56,20 @@ How the group and the running game are split in `src/shared/friends/` (today `Ho
 rules, and `parties` in `Friends.tsx` is kept by game), the messages, what is saved, the exact words in three languages, and
 the look of the list. The server only passes messages on and should not need a change.
 
+## As built
+
+Plan: `docs/superpowers/plans/2026-12-31-one-connection.md`. Decided while building **(call)**:
+
+- One screen for the host: who is connected, the games, the settings of the picked one, "Play". From three people on, a game
+  for two asks who plays; the first two are picked already, and a tap on a third replaces the one picked last.
+- A game opens on a friend's phone also when they are looking elsewhere in the app.
+- While there is room, people can join during a game. They wait.
+- A friend's "Leave" leaves the whole group; the question says so.
+- "Play with friends" on the home screen becomes "Back to my friends" while connected.
+- Two different versions: the friend's new app says so itself. A friend's old app can only say that the host plays a different
+  game, so the host's phone names the friend and says what to do.
+- Links still carry a game (`?game=checkers&room=...`), only because the previous version ignores links without one.
+
 ## Not included
 
 Two games at once, watching others play, moving the group to another phone when the host leaves, strangers.
