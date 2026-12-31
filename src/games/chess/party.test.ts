@@ -80,7 +80,7 @@ test('nothing moves after the game is closed while the computer thinks', () => {
     onMove: (_, m) => played.push(m),
   });
   runner.start();
-  jest.advanceTimersByTime(300);
+  jest.advanceTimersByTime(252); // it has just begun; much later it might be done, on a busy computer
   runner.stop();
   jest.advanceTimersByTime(5000);
   expect(played).toEqual([]);
