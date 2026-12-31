@@ -14,6 +14,8 @@ const RANKS = ['6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 const RUSSIAN = ['6', '7', '8', '9', '10', 'В', 'Д', 'К', 'Т'];
 const INK = ['#1B2226', '#C8102E', '#C8102E', '#1B2226'];
 
+const ACE = 8;
+
 const SHAPES = [
   'M50 6C38 26 10 40 10 62c0 14 10 22 21 22 6 0 11-2 15-7-1 8-5 13-10 17h28c-5-4-9-9-10-17 4 5 9 7 15 7 11 0 21-8 21-22C90 40 62 26 50 6Z',
   'M50 92C20 66 8 50 8 33 8 19 18 9 30 9c9 0 16 5 20 13 4-8 11-13 20-13 12 0 22 10 22 24 0 17-12 33-42 59Z',
@@ -54,6 +56,7 @@ const paper = (width: number, edge: string) => {
 export function CardView({ card, width, trump, dim }: { card: Card; width: number; trump: boolean; dim?: boolean }) {
   const ranks = useLanguage() === 'ru' ? RUSSIAN : RANKS;
   const suit = suitOf(card);
+  const court = hasFigure(rankOf(card));
   return (
     <View
       style={[
@@ -62,17 +65,21 @@ export function CardView({ card, width, trump, dim }: { card: Card; width: numbe
         trump && styles.trump,
         dim && styles.dim,
       ]}>
-      <View style={[styles.corner, { left: width * 0.06, top: width * 0.05, width: width * 0.4 }]}>
+      <View style={[styles.corner, court ? { left: width * 0.03, width: width * 0.27 } : { left: width * 0.06, width: width * 0.4 }, { top: width * 0.05 }]}>
         <Text
           allowFontScaling={false}
-          style={{ color: INK[suit], fontSize: width * 0.32, lineHeight: width * 0.36, fontWeight: '700', letterSpacing: -1 }}>
+          style={{ color: INK[suit], fontSize: width * (court ? 0.29 : 0.32), lineHeight: width * 0.36, fontWeight: '700', letterSpacing: -1 }}>
           {ranks[rankOf(card)]}
         </Text>
         <Suit suit={suit} size={width * 0.22} />
       </View>
-      {hasFigure(rankOf(card)) ? (
-        <View style={[styles.picture, { borderRadius: width * 0.11 }, dim && styles.faded]}>
-          <Figure rank={rankOf(card)} suit={suit} size={width * 0.84} pip={SHAPES[suit]} />
+      {court ? (
+        <View style={[styles.big, { right: width * 0.04, top: width * 0.09 }, dim && styles.faded]}>
+          <Figure rank={rankOf(card)} suit={suit} width={width * 0.6} pip={SHAPES[suit]} />
+        </View>
+      ) : rankOf(card) === ACE ? (
+        <View style={[styles.big, { right: width * 0.08, bottom: width * 0.16 }]}>
+          <Suit suit={suit} size={width * 0.66} />
         </View>
       ) : (
         <View style={[styles.big, { right: width * 0.1, bottom: width * 0.12 }]}>
@@ -184,7 +191,6 @@ const styles = StyleSheet.create({
   dim: { backgroundColor: '#C9D1CC' },
   corner: { position: 'absolute', alignItems: 'center' },
   big: { position: 'absolute' },
-  picture: { position: 'absolute', inset: 0, overflow: 'hidden', alignItems: 'flex-end', justifyContent: 'flex-end' },
   faded: { opacity: 0.65 },
   back: { backgroundColor: '#A81C3B', borderWidth: 1, borderColor: '#6E0F25' },
   layer: { position: 'absolute' },
