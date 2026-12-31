@@ -1,6 +1,6 @@
 import { seeded } from '@/shared/testing';
 
-import { act, isOut, isState, legalActions, newGame, outcome, suitOf, viewOf, type Action, type State } from './rules';
+import { act, isOut, stanceOf, isState, legalActions, newGame, outcome, suitOf, viewOf, type Action, type State } from './rules';
 import { card, cards, deal } from './testing';
 
 const attack = (name: string): Action => ({ type: 'attack', card: card(name) });
@@ -204,6 +204,30 @@ describe('only the neighbours of the defender attack', () => {
     expect(can(t, 4)).toContainEqual(attack('s6'));
     expect(can(t, 2)).toContainEqual(attack('d6'));
     expect(can(t, 3)).toEqual([]);
+  });
+});
+
+describe('what each player is doing, for all to see', () => {
+  const stances = (s: State) => s.hands.map((_, seat) => stanceOf(viewOf(s, 0), seat));
+  const start = () => deal(['h6 cA cK', 'h9 dK dQ', 'd6 c8 hK', 'c6 c7 hQ', 's7 hA'], 's8 c10');
+
+  test('before the first card one attacks and one defends', () => {
+    expect(stances(start())).toEqual(['attacks', 'defends', 'waits', null, null]);
+  });
+  test('the starter first; the other neighbour waits, and the far ones have no part', () => {
+    const s = play(start(), attack('h6'));
+    expect(stances(s)).toEqual(['attacks', 'defends', 'waits', null, null]);
+    expect(stances(by(s, 0, PASS))).toEqual(['done', 'defends', 'attacks', null, null]);
+  });
+  test('a defender who gives up takes, while the others may still add', () => {
+    expect(stances(play(start(), attack('h6'), TAKE))).toEqual(['attacks', 'takes', 'waits', null, null]);
+  });
+  test('if everyone attacks, all but the starter wait', () => {
+    expect(stances({ ...start(), neighbours: false })).toEqual(['attacks', 'defends', 'waits', 'waits', 'waits']);
+  });
+  test('someone out of the game has no part', () => {
+    const s = play(deal(['h6 cA', 'h9 dK', '', 'c6 c7'], ''), attack('h6'));
+    expect(stances(s)).toEqual(['attacks', 'defends', null, 'waits']);
   });
 });
 

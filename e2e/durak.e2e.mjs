@@ -498,6 +498,33 @@ export default {
     assert.ok(lowest.y + lowest.height <= top.y + 1, 'the table runs into the text below it');
   },
 
+  'a player who takes says so under their name, until the cards are gone': async ({ open }) => {
+    // Seat 1 cannot beat the ace; seat 2 and I may still add.
+    const page = await open('/game/durak', { locale: 'ru-RU', viewport: { width: 320, height: 568 } }, saved(['hA cA dA', 'c6 d7', 'c8 d9 h10'], { deck: 's6 s7 s8 c9 c10 cJ' }));
+    assert.equal(await page.getByTestId('says').count(), 0);
+    await tap(page, 'hA');
+    await page.getByTestId('says').waitFor();
+    assert.equal(await page.getByTestId('says').innerText(), 'Беру!');
+    await page.waitForTimeout(500);
+    const seat = await page.getByTestId('seat-1').boundingBox();
+    const says = await page.getByTestId('says').boundingBox();
+    assert.ok(says.y >= seat.y + seat.height - 2 && says.x >= 0, JSON.stringify([seat, says]));
+    assert.ok(Math.abs(says.x + says.width / 2 - seat.x - seat.width / 2) < 2, 'not under the player');
+    assert.match(await page.getByTestId('seat-1').getAttribute('aria-label'), /берёт карты/);
+    await page.getByTestId('done').click();
+    await until(() => page.getByTestId('says').count(), 0);
+  },
+
+  'the table shows who may attack, who waits and who defends': async ({ open }) => {
+    const page = await open('/game/durak', {}, saved(['h6 cA cK', 'hK d7 d8', 'd6 c8 hQ', 'c6 c7 s9'], { deck: 's7 s8 c9', table: [['s6']], attacker: 3, defender: 0, limit: 3 }));
+    const part = (seat) => page.getByTestId(`seat-${seat}`).getAttribute('aria-label');
+    assert.match(await part(3), /attacks$/);
+    assert.match(await part(1), /will attack after$/);
+    assert.match(await part(2), /: 3$/); // too far away
+    assert.equal(await page.getByTestId('my-part').innerText(), '🛡️');
+    assert.equal(await page.locator('[data-testid^=waited-]').count(), 0); // it waits for me
+  },
+
   'a new game asks first': async ({ open }) => {
     const page = await open('/game/durak', {}, saved(['h6 cA', 'h9 dK']));
     await page.getByTestId('new-game').click();

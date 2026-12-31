@@ -128,6 +128,10 @@ agreed on 2026-12-30, see `2026-12-30-online-friends-design.md`), accounts, ads,
   throw in until the round ends. If the defender takes before that, the starter
   still goes first. After Done a player is asked again only if a new rank appears
   or the defender takes.
+- Each player's part shows at their name: red with swords may attack now, a red outline
+  waits, a tick is done, blue-green with a shield defends; a pulsing frame marks whom
+  the game waits for. The same colors carry this player's own message. A defender who
+  gives up says so in a bubble until the cards are gone.
 - Nobody is skipped: a round ends only when every attacker still in the game has
   tapped Done, also with nothing that fits. Computers do so by themselves.
 - At most 6 attack cards per round, but 5 until something has been beaten and put

@@ -7,16 +7,15 @@ import { useText } from '@/shared/i18n';
 import { useTheme } from '@/shared/theme';
 import { Body, Button } from '@/shared/ui';
 
-import { CardBack } from './CardView';
 import { EndDialog } from './EndDialog';
 import { ROUND_MS, type Closing, type Update } from './engine';
 import { Hand, type Drag } from './Hand';
-import { beats, cardsOf, legalActions, MOST_PLAYERS, suitOf, throwersOf, type Action, type Card } from './rules';
+import { beats, cardsOf, legalActions, MOST_PLAYERS, suitOf, stanceOf, type Action, type Card } from './rules';
 import { holds, Spots, SpotsContext, type Rect } from './spots';
+import { Seat, Status, type Part } from './Seat';
 import { LEAVE_MS, Table, type Leaving } from './Table';
 
 const WRONG_MS = 1500;
-const ROLE_SIGN = { attacks: '⚔️', defends: '🛡️', outNow: '✅' };
 const PULL = 36; // pulling a card up this far puts it on the table
 const LIFT_MS = 90; // a tapped card comes up before it flies
 /** The table, the hand and everything one player sees and does. */
@@ -189,7 +188,11 @@ export function Round(props: BoardProps<Update, Action>) {
     else fly({ type: 'passOn', card }, card);
   };
 
-  const attackers = throwersOf(view);
+  const partOf = (seat: number): Part | null => {
+    if (end !== null) return null;
+    if (closing?.taken && seat === closing.defender) return 'takes';
+    return stanceOf(view, seat);
+  };
   // All is answered; the round goes on once this attacker adds a card or says "done".
   const asked = view.table.length > 0 && view.turn !== view.defender ? view.turn : null;
 
@@ -201,6 +204,8 @@ export function Round(props: BoardProps<Update, Action>) {
       : t('beaten')
     : meOut
       ? t('youOut')
+      : defending && view.taking
+        ? t('youTake')
       : !usesHand && asked !== null
         ? canAct
           ? t('tapDone')
@@ -214,7 +219,7 @@ export function Round(props: BoardProps<Update, Action>) {
             : t(view.taking ? 'youAdd' : view.turn === view.defender ? 'youMayThrow' : 'youThrow');
 
   const title = t(end === 'draw' ? 'draw' : end === me ? 'youDurak' : 'youWon');
-  const packed = view.counts.length > 5; // five opponents: smaller still, with room for two lines of name
+  const packed = view.counts.length > 5;
   const crowded = view.counts.length > 3; // three opponents or more: names go under the counts
   const seatName = (seat: number) => (seat === me ? t('you') : nameOf(seat));
   // With six players no deck is left, so the trump card is one that somebody holds.
@@ -223,50 +228,21 @@ export function Round(props: BoardProps<Update, Action>) {
   return (
     <SpotsContext value={spots}>
       <View style={styles.area}>
-        <View style={[styles.row, packed && styles.rowPacked]}>
+        <View style={[styles.row, styles.seats, packed && styles.rowPacked]}>
           {view.counts.slice(1).map((_, i) => {
             const seat = (me + 1 + i) % view.counts.length; // clockwise from this player
             const count = view.counts[seat];
             const gone = view.deckCount === 0 && count === 0 && view.table.length === 0;
-            const role =
-              end !== null
-                ? null
-                : gone
-                  ? 'outNow'
-                  : seat === view.defender
-                    ? 'defends'
-                    : attackers.includes(seat)
-                      ? 'attacks'
-                      : null;
             return (
-              <View
+              <Seat
                 key={seat}
-                ref={spots.at(`seat-${seat}`)}
-                testID={`seat-${seat}`}
-                role="group"
-                aria-label={`${nameOf(seat)}: ${count}${role ? `, ${t(role)}` : ''}`}
-                style={[
-                  styles.seat,
-                  crowded && styles.seatTall,
-                  {
-                    backgroundColor: colors.surface,
-                    borderRadius: radius,
-                    borderColor: !closing && !finished && view.turn === seat ? colors.accent : colors.surface,
-                  },
-                ]}
-              >
-                <View style={[styles.seatCards, packed && styles.seatCardsPacked]}>
-                  <CardBack width={packed ? 10 : 13} />
-                  <Text testID={`count-${seat}`} style={[styles.count, { color: colors.text, fontFamily: display }]}>
-                    {count}
-                  </Text>
-                  {crowded && role && <Text style={styles.role}>{ROLE_SIGN[role]}</Text>}
-                </View>
-                <Body lines={packed ? 2 : 1} style={[styles.name, packed && styles.namePacked]}>
-                  {nameOf(seat)}
-                </Body>
-                {!crowded && role && <Text style={styles.role}>{ROLE_SIGN[role]}</Text>}
-              </View>
+                seat={seat}
+                name={nameOf(seat)}
+                count={count}
+                part={gone && end === null ? 'outNow' : partOf(seat)}
+                waitedFor={!closing && !finished && view.turn === seat}
+                players={view.counts.length}
+              />
             );
           })}
         </View>
@@ -283,9 +259,7 @@ export function Round(props: BoardProps<Update, Action>) {
           beaten={view.discard.length}
         />
 
-        <Body testID="status" style={styles.status}>
-          {end === null ? status : ((closed && again.status) || title)}
-        </Body>
+        <Status part={meOut ? null : partOf(me)}>{end === null ? status : ((closed && again.status) || title)}</Status>
 
         <Hand
           hand={view.hand}
@@ -376,26 +350,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   rowPacked: { gap: 4 },
   half: { flex: 1, paddingHorizontal: 8 },
-  seat: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 4,
-    borderWidth: 2,
-    paddingVertical: 2,
-    paddingHorizontal: 2,
-    alignItems: 'center',
-  },
-  seatTall: { flexDirection: 'column', gap: 0 },
-  role: { fontSize: 11, lineHeight: 16 },
+  seats: { zIndex: 5 }, // what a player says lies over the table
   gap: { marginTop: 26 },
   gapSmall: { marginTop: 16 },
-  seatCards: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  seatCardsPacked: { gap: 3 },
-  count: { fontSize: 14, lineHeight: 20 },
-  name: { flexShrink: 1, fontSize: 12, lineHeight: 15, textAlign: 'center' },
-  namePacked: { fontSize: 10, lineHeight: 12 },
-  status: { textAlign: 'center', fontSize: 12, lineHeight: 14 },
   ask: { gap: 10 },
   pause: { position: 'absolute', inset: 0, zIndex: 100 },
 });

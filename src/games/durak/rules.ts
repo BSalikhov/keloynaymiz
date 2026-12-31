@@ -135,6 +135,16 @@ export function throwersOf(v: Pick<View, keyof Shared | 'counts' | 'deckCount'>)
   return waits ? [v.attacker] : all;
 }
 
+/** The part a player has in the round right now; null for one who only watches. */
+export type Stance = 'attacks' | 'waits' | 'done' | 'defends' | 'takes' | null;
+
+export function stanceOf(v: Omit<View, 'me' | 'hand'>, seat: number): Stance {
+  if (seat === v.defender) return v.taking ? 'takes' : 'defends';
+  if (!attackersOf(v, v.counts, v.deckCount).includes(seat)) return null;
+  if (v.passed[seat]) return 'done';
+  return throwersOf(v).includes(seat) ? 'attacks' : 'waits';
+}
+
 /** Cards of `hand` that may be thrown in now. */
 function throwable(s: Pick<Shared, 'table' | 'limit'>, hand: Card[]): Card[] {
   if (s.table.length >= s.limit) return [];
