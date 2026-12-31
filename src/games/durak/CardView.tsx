@@ -5,6 +5,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 
 import { useLanguage } from '@/shared/i18n';
 
+import { Figure, hasFigure } from './Figure';
 import { rankOf, suitOf, type Card } from './rules';
 
 const SUIT_IDS = 'shdc';
@@ -69,9 +70,15 @@ export function CardView({ card, width, trump, dim }: { card: Card; width: numbe
         </Text>
         <Suit suit={suit} size={width * 0.22} />
       </View>
-      <View style={[styles.big, { right: width * 0.1, bottom: width * 0.12 }]}>
-        <Suit suit={suit} size={width * 0.46} />
-      </View>
+      {hasFigure(rankOf(card)) ? (
+        <View style={[styles.picture, { borderRadius: width * 0.11 }, dim && styles.faded]}>
+          <Figure rank={rankOf(card)} suit={suit} size={width * 0.84} pip={SHAPES[suit]} />
+        </View>
+      ) : (
+        <View style={[styles.big, { right: width * 0.1, bottom: width * 0.12 }]}>
+          <Suit suit={suit} size={width * 0.46} />
+        </View>
+      )}
     </View>
   );
 }
@@ -177,6 +184,8 @@ const styles = StyleSheet.create({
   dim: { backgroundColor: '#C9D1CC' },
   corner: { position: 'absolute', alignItems: 'center' },
   big: { position: 'absolute' },
+  picture: { position: 'absolute', inset: 0, overflow: 'hidden', alignItems: 'flex-end', justifyContent: 'flex-end' },
+  faded: { opacity: 0.65 },
   back: { backgroundColor: '#A81C3B', borderWidth: 1, borderColor: '#6E0F25' },
   layer: { position: 'absolute' },
   side: { backgroundColor: '#F1EDE2', borderWidth: 1, borderColor: '#A9A593' },
