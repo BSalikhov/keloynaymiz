@@ -3,4 +3,4 @@ import { Match } from './Match';
 import { chessRules } from './party';
 import { isSave, SAVE_VERSION } from './save';
 
-export const Screen = duelScreen({ title: 'chess', rules: chessRules, saveVersion: SAVE_VERSION, isSave, Match });
+export const { Screen, party } = duelScreen({ title: 'chess', rules: chessRules, saveVersion: SAVE_VERSION, isSave, Match });

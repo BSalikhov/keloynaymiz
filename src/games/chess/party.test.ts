@@ -1,6 +1,6 @@
-import { Guest } from '@/shared/friends/guest';
-import { HostRoom, isSavedRoom } from '@/shared/friends/room';
-import type { Wire } from '@/shared/friends/wire';
+import { Group } from '@/shared/friends/group';
+import { isSavedGame } from '@/shared/friends/saved';
+import { join } from '@/shared/friends/testing';
 
 import { sideOf, type Table } from '../duel/party';
 import { chessParty } from './party';
@@ -8,22 +8,14 @@ import { cellAt, legalMoves, newGame, type Move, type State } from './rules';
 import { isSave } from './save';
 import { fen, move } from './testing';
 
-function pair(): [Wire, Wire] {
-  const end = (): Wire => ({ send: () => {}, close: () => {}, onMessage: () => {}, onOnline: () => {} });
-  const [a, b] = [end(), end()];
-  a.send = (m) => b.onMessage(JSON.parse(JSON.stringify(m)));
-  b.send = (m) => a.onMessage(JSON.parse(JSON.stringify(m)));
-  a.close = () => b.onOnline(false);
-  b.close = () => a.onOnline(false);
-  return [a, b];
-}
 function together(side = 'w') {
-  const room = new HostRoom(chessParty, { id: 'h', name: 'Bek' });
-  const [h, g] = pair();
-  room.welcome(h);
-  const guest = new Guest(chessParty, g, { id: 'a', name: 'Anna' });
-  room.start('easy', { side });
-  return { room, guest, line: g };
+  const group = new Group({ id: 'h', name: 'Bek' });
+  const { guest, theirs } = join(group, [chessParty], 'a', 'Anna');
+  group.pick(chessParty);
+  group.setChoices({ side });
+  group.start();
+  const table = group.table!;
+  return { group, table, source: table.source!, guest, line: theirs };
 }
 const start = newGame();
 
@@ -32,26 +24,26 @@ beforeEach(() => jest.useFakeTimers({ doNotFake: ['Date', 'performance'] }));
 afterEach(() => jest.useRealTimers());
 
 test('the host picks a side, and sides change for the next game', () => {
-  const { room, guest } = together('b');
-  expect(sideOf(room.source.current(), 0)).toBe('b');
+  const { group, table, source, guest } = together('b');
+  expect(sideOf(source.current(), 0)).toBe('b');
   expect(sideOf(guest.source.current(), 1)).toBe('w');
-  room.again();
-  expect(sideOf(room.source.current(), 0)).toBe('w');
+  group.again();
+  expect(sideOf(source.current(), 0)).toBe('w');
 });
 
 test('moves go across, only in turn and only legal ones', () => {
-  const { room, guest } = together();
-  const board = () => room.engine!.state.board;
+  const { group, table, source, guest } = together();
+  const board = () => table.engine.state.board;
   guest.source.act(move(start, 'e2e4'));
   expect(board().turn).toBe('w'); // not Anna's turn
   for (const bad of [null, {}, { from: cellAt('e2') }, { from: cellAt('e2'), to: cellAt('e5') }, { ...move(start, 'e2e4'), promote: 'q' }]) {
-    room.source.act(bad as Move);
+    source.act(bad as Move);
     expect(board().turn).toBe('w');
   }
-  room.source.act(move(start, 'e2e4'));
+  source.act(move(start, 'e2e4'));
   expect(guest.source.current().table.board).toEqual(board());
   guest.source.act(move(guest.source.current().table.board, 'e7e5'));
-  expect(room.source.current().table.board.turn).toBe('w');
+  expect(source.current().table.board.turn).toBe('w');
 });
 
 test('a pawn must become something', () => {
@@ -64,21 +56,19 @@ test('a pawn must become something', () => {
 });
 
 test('the computer can stand in, and stops thinking when the friend comes back', () => {
-  const { room, line } = together();
+  const { group, table, source, line } = together();
   line.close();
-  room.takeOver(1);
-  room.source.act(move(start, 'e2e4'));
+  group.takeOver(1);
+  source.act(move(start, 'e2e4'));
   jest.advanceTimersByTime(100);
-  const [h, g] = pair();
-  room.welcome(h);
-  new Guest(chessParty, g, { id: 'a', name: 'Anna' });
+  const { theirs } = join(group, [chessParty], 'a', 'Anna');
   jest.advanceTimersByTime(5000);
-  expect(room.engine!.state.board.turn).toBe('b'); // it is Anna's move again
-  g.close();
-  room.takeOver(1);
+  expect(table.engine.state.board.turn).toBe('b'); // it is Anna's move again
+  theirs.close();
+  group.takeOver(1);
   jest.advanceTimersByTime(5000);
-  expect(room.engine!.state.board.turn).toBe('w');
-  room.end();
+  expect(table.engine.state.board.turn).toBe('w');
+  group.end();
 });
 
 test('nothing moves after the game is closed while the computer thinks', () => {
@@ -100,7 +90,7 @@ test('saved tables and games are checked', () => {
   const good: Table<State> = { board: start, white: 1 };
   expect(chessParty.isState(JSON.parse(JSON.stringify(good)))).toBe(true);
   for (const bad of [null, {}, { board: start }, { board: start, white: 2 }, { board: {}, white: 0 }]) expect(chessParty.isState(bad)).toBe(false);
-  expect(isSavedRoom(chessParty)({ state: good, level: 'easy', players: [] })).toBe(false);
+  expect(isSavedGame(chessParty)({ state: good, level: 'easy', players: [] })).toBe(false);
   expect(isSave({ state: start, mode: { kind: 'computer', level: 'hard', human: 'b' } })).toBe(true);
   expect(isSave({ state: start, mode: { kind: 'computer', level: 'hard' } })).toBe(false);
 });

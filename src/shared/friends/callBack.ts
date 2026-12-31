@@ -24,13 +24,13 @@ async function subscribe(): Promise<string> {
 }
 
 /**
- * Lets the server call this phone back to a game over the internet.
+ * Lets the server call this phone back to a group over the internet. `game` is what they play, by its title.
  * Returns what to run when the person agrees, or null when there is nothing to ask.
  */
-export function useCallBack(line: HostLine | GuestLine | undefined, gameId: string, code: string | undefined) {
+export function useCallBack(line: HostLine | GuestLine | undefined, game: string | null, code: string | undefined) {
   const t = useText();
   const [permission, setPermission] = useState(() => (canCallBack() ? Notification.permission : 'denied'));
-  const [title, body] = [t(gameId as 'durak' | 'checkers' | 'chess'), t('comeBack')];
+  const [title, body] = [game ?? 'Zerikma', t('comeBack')];
 
   const ready = !!line && !!code && permission === 'granted';
   const open = !!line?.open;
@@ -47,11 +47,11 @@ export function useCallBack(line: HostLine | GuestLine | undefined, gameId: stri
     if (!ready || !open) return;
     const prepare = async () => {
       const note = await caches.open('call-back');
-      await note.put('/note', new Response(JSON.stringify({ title, body, url: linkTo(gameId, code) })));
+      await note.put('/note', new Response(JSON.stringify({ title, body, url: linkTo(code) })));
       line.callBackAt(await subscribe());
     };
     prepare().catch(() => {}); // the game works without it
-  }, [ready, open, line, code, title, body, gameId]);
+  }, [ready, open, line, code, title, body]);
 
   if (!line || permission !== 'default') return null;
   return () => void Notification.requestPermission().then(setPermission, () => setPermission('denied'));

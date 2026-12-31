@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 
-import { canPlayWithFriends, Friends, hasParty } from '@/shared/friends/Friends';
+import { canPlayWithFriends } from '@/shared/friends/parties';
 import { usual, type Picked } from '@/shared/friends/party';
 import { Settings } from '@/shared/friends/Settings';
-import { useInvited } from '@/shared/friends/useInvited';
+import { useOpenFriends } from '@/shared/friends/useOpenFriends';
 import { HelpButton } from '@/shared/HelpButton';
 import { useText } from '@/shared/i18n';
 import { load, remove, save } from '@/shared/storage';
@@ -13,19 +13,16 @@ import { saveKey } from '../types';
 import type { Level } from './ai';
 import { durakParty } from './party';
 import { Play } from './Play';
-import { Round } from './Round';
 import { MOST_PLAYERS, type State } from './rules';
 import { GAME_ID, isSave, SAVE_VERSION, type Save } from './save';
 
-const PARTY = { ...durakParty, Board: Round };
 const KEY = saveKey(GAME_ID);
 const SIZES = Array.from({ length: MOST_PLAYERS - 1 }, (_, i) => String(i + 2));
 
 export function Screen() {
   const t = useText();
   const [game, setGame] = useState<Save | null | 'loading'>('loading');
-  const invited = useInvited() !== null;
-  const [friends, setFriends] = useState(() => hasParty(GAME_ID) || invited);
+  const openFriends = useOpenFriends(GAME_ID);
   const [deal, setDeal] = useState(0); // tells one game from the next; 0 is a saved one
 
   useEffect(() => {
@@ -44,10 +41,8 @@ export function Screen() {
   };
 
   return (
-    <Page title={t('durak')} scroll={game === null && !friends} right={<HelpButton gameId={GAME_ID} />}>
-      {friends ? (
-        <Friends game={PARTY} onClose={() => setFriends(false)} />
-      ) : game === 'loading' ? null : game ? (
+    <Page title={t('durak')} scroll={game === null} right={<HelpButton gameId={GAME_ID} />}>
+      {game === 'loading' ? null : game ? (
         <Play
           key={deal}
           initial={game}
@@ -56,7 +51,7 @@ export function Screen() {
           onAgain={() => start(game.state.hands.length, game.level, {}, game.state)}
         />
       ) : (
-        <Setup onStart={start} onFriends={canPlayWithFriends() ? () => setFriends(true) : null} />
+        <Setup onStart={start} onFriends={canPlayWithFriends() ? openFriends : null} />
       )}
     </Page>
   );

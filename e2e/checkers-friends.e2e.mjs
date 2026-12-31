@@ -32,7 +32,7 @@ async function pair(host, friend) {
 }
 
 export default {
-  'two phones play checkers, each from their own side': async ({ open }) => {
+  'two phones play checkers, each from their own side': async ({ open, url }) => {
     const host = await open('/game/checkers');
     const anna = await open('/game/checkers');
     for (const [page, name] of [[host, 'Bek'], [anna, 'Anna']]) {
@@ -40,14 +40,13 @@ export default {
       await page.getByTestId('my-name').fill(name);
     }
     await host.getByTestId('create-game').click();
-    assert.equal(await host.getByTestId('add-computer').count(), 0);
+    assert.equal(await host.getByTestId('players-2').count(), 0); // no computers here
     await host.getByTestId('side-b').click();
     await host.getByTestId('add-friend').click();
     await anna.getByTestId('join-game').click();
     await pair(host, anna);
     await anna.getByTestId('wait-start').waitFor({ timeout: 20000 });
     await host.getByTestId('person-1').waitFor();
-    assert.equal(await host.getByTestId('add-friend').count(), 0); // two is all
     await host.getByTestId('start').click();
     await anna.getByTestId('board').waitFor();
     await host.getByTestId('board').waitFor();
@@ -77,8 +76,7 @@ export default {
     await anna.close();
     await host.getByTestId('waiting').waitFor({ timeout: 15000 });
     const back = await context.newPage();
-    await back.goto(host.url());
-    await back.getByTestId('friends').click();
+    await back.goto(`${url}/friends`);
     await back.getByTestId('join-game').click();
     await host.getByTestId('connect-again').click();
     await pair(host, back);

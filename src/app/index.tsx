@@ -1,15 +1,16 @@
-import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { findGame, games } from '@/games/registry';
+import { games } from '@/games/registry';
 import { saveKey, type Game } from '@/games/types';
+import { canPlayWithFriends, isConnected, useParty } from '@/shared/friends/parties';
 import { useInvited } from '@/shared/friends/useInvited';
 import { formatNumber, useText } from '@/shared/i18n';
 import { InstallHint } from '@/shared/InstallHint';
 import { load, loadStats, type Stats } from '@/shared/storage';
 import { useTheme } from '@/shared/theme';
-import { AppName, Body, IconButton, Page } from '@/shared/ui';
+import { AppName, Body, Button, IconButton, Page } from '@/shared/ui';
 
 type Progress = { stats: Stats; unfinished: boolean };
 
@@ -48,17 +49,17 @@ function Tile({ game, progress }: { game: Game; progress?: Progress }) {
   );
 }
 
-/** A link from a friend leads here, with the game and its code. */
+/** A link from a friend leads here, with a code. */
 export default function Index() {
-  const { game } = useLocalSearchParams<{ game?: string }>();
   const room = useInvited();
-  if (room && game && findGame(game)) return <Redirect href={{ pathname: '/game/[id]', params: { id: game, room } }} />;
+  if (room) return <Redirect href={{ pathname: '/friends', params: { room } }} />;
   return <Home />;
 }
 
 function Home() {
   const router = useRouter();
   const t = useText();
+  const connected = isConnected(useParty());
   const [progress, setProgress] = useState<Record<string, Progress>>({});
 
   useFocusEffect(
@@ -79,6 +80,9 @@ function Home() {
       back={false}
       right={<IconButton testID="open-settings" label={t('settings')} symbol="⚙︎" onPress={() => router.navigate('/settings')} />}>
       <InstallHint />
+      {canPlayWithFriends() && (
+        <Button testID="open-friends" label={t(connected ? 'returnFriends' : 'friendsPlay')} onPress={() => router.navigate('/friends')} />
+      )}
       <View style={styles.grid}>
         {games.map((g) => (
           <Tile key={g.id} game={g} progress={progress[g.id]} />

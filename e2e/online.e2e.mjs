@@ -110,7 +110,7 @@ export default {
     assert.match(code, /^\d{9}$/);
     await host.getByTestId('send-link').click();
     const link = (await host.evaluate(() => window.shared)).match(/http\S+/)[0];
-    assert.equal(link, `${url}/?game=durak&room=${code}`);
+    assert.equal(link, `${url}/?game=checkers&room=${code}`);
 
     const anna = await open(link.slice(url.length), { locale: 'ru-RU' });
     await anna.getByTestId('my-name').fill('Anna');
@@ -151,9 +151,12 @@ export default {
 
     await host.getByTestId('new-game').click();
     await host.getByTestId('confirm-new').click();
+    for (const page of [back, ali]) await page.getByTestId('wait-start').waitFor();
+    await host.getByTestId('close-group').click();
+    await host.getByTestId('close-group-yes').click();
     for (const page of [back, ali]) await page.getByTestId('party-over').waitFor();
-    assert.equal(await host.evaluate(() => localStorage.getItem('zerikma:online:durak')), null);
-    await until(() => ali.evaluate(() => localStorage.getItem('zerikma:online:durak')), null);
+    assert.equal(await host.evaluate(() => localStorage.getItem('zerikma:online')), null);
+    await until(() => ali.evaluate(() => localStorage.getItem('zerikma:online')), null);
     await ali.getByTestId('close-friends').click();
     await until(async () => new URL(ali.url()).search, '');
     await ali.getByTestId('start').waitFor();
@@ -165,7 +168,6 @@ export default {
     const anna = await open('/game/checkers');
     await typeCode(anna, 'Anna', code);
     await until(() => people(host), 'Bek,Anna');
-    assert.equal(await host.getByTestId('room-code').count(), 0); // two is all
 
     // The host's app is closed and opened from the home screen, without the code in its address.
     const context = host.context();
@@ -198,9 +200,9 @@ export default {
     await until(() => back.getByTestId('status').innerText(), 'Your move');
     assert.equal(await board(back), await board(again));
 
-    const third = await open(`/?game=checkers&room=${code}`, {}, { me: { v: 1, data: { id: 'c', name: 'Ali' } } });
-    await third.getByTestId('party-over').waitFor();
-    assert.match(await third.getByTestId('party-over').innerText(), /full/);
+    // A third one comes during the game, by a link as the previous version made it, and waits.
+    const third = await open(`/?game=durak&room=${code}`, {}, { me: { v: 1, data: { id: 'c', name: 'Ali' } } });
+    await until(() => third.getByTestId('now-playing').innerText().catch(() => ''), 'Playing now: Bek, Anna');
 
     // The same game in a second window of the host takes over.
     const second = await context.newPage();
@@ -217,16 +219,10 @@ export default {
     await gone(second, 'waiting');
   },
 
-  'a wrong code, the wrong game, and no internet are explained': async ({ open }) => {
+  'a wrong code and no internet are explained': async ({ open }) => {
     const page = await open('/game/durak');
     await typeCode(page, 'Bek', '000000001');
-    await until(() => page.getByTestId('party-over').innerText().catch(() => ''), (s) => s.startsWith('There is no game with this code'));
-    await page.getByTestId('close-friends').click();
-
-    const host = await open('/game/checkers');
-    const code = await create(host, 'Anna');
-    await typeCode(page, 'Bek', code);
-    await until(() => page.getByTestId('party-over').innerText().catch(() => ''), (s) => s.startsWith('The host is playing a different game'));
+    await until(() => page.getByTestId('party-over').innerText().catch(() => ''), (s) => s.startsWith('Nobody is playing with this code'));
     await page.getByTestId('close-friends').click();
 
     await page.context().setOffline(true);

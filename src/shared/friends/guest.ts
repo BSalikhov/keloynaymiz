@@ -1,11 +1,21 @@
-import { Changing, type Names, type PartyRules, type Person, type Source, type ToGuest, type ToHost, type Votes } from './party';
+import { Changing, GROUP, type AnyRules, type Names, type Person, type Source, type ToGuest, type ToHost, type Votes } from './party';
 import type { Wire } from './wire';
 
-/** A friend's phone: it shows what the host sends and asks for moves. */
-export class Guest<State, Action, Update> extends Changing {
-  /** 'lost' when the line is gone and a new scan is needed; 'over' when the host has ended it. */
-  stage: 'lobby' | 'game' | 'lost' | 'full' | 'other' | 'elsewhere' | 'over' = 'lobby';
+/* eslint-disable @typescript-eslint/no-explicit-any -- each game knows its own moves */
+type Update = any;
+type Action = any;
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+/** A friend's phone: it shows what the host sends, whatever the game, and asks for moves. */
+export class Guest extends Changing {
+  /** 'waits' while others play; 'lost' when the line is gone and a new scan is needed; 'over' when the host has ended it. */
+  stage: 'lobby' | 'game' | 'waits' | 'lost' | 'full' | 'other' | 'elsewhere' | 'over' = 'lobby';
+  /** By seat in a game; everyone who is connected otherwise. */
   names: Names = [];
+  /** The game that is going on, if there is one. */
+  plays: string | null = null;
+  /** Who plays while this phone waits. */
+  players: Names = [];
   missing: string[] = [];
   game = 0;
   /** Counts how often the board must be shown afresh: a new game, or a return to one. */
@@ -14,23 +24,24 @@ export class Guest<State, Action, Update> extends Changing {
   dealt = true;
   /** Who wants another game; null while one is going on. */
   votes: Votes | null = null;
+  private rules: AnyRules | null = null;
   private returning = false;
   private update: Update | null = null;
   private shows = new Set<(update: Update) => void>();
 
   constructor(
-    private readonly rules: PartyRules<State, Action, Update>,
+    private readonly find: (game: string) => AnyRules | undefined,
     private readonly wire: Wire,
     me: Person,
   ) {
     super();
-    const hello = () => this.tell({ t: 'hello', id: me.id, name: me.name, plays: rules.id });
+    const hello = () => this.tell({ t: 'hello', id: me.id, name: me.name, plays: GROUP });
     wire.onMessage = (message) => this.hear(message as ToGuest<Update>);
     wire.onOnline = (online) => {
       if (this.isDone()) return;
       if (!online) this.stage = 'lost';
       else {
-        if (this.stage === 'lost') this.stage = this.update ? 'game' : 'lobby';
+        if (this.stage === 'lost') this.stage = this.update ? 'game' : this.plays ? 'waits' : 'lobby';
         if (wire.comesBack) {
           this.returning = true;
           hello(); // the host may be new, or see this as a new line
@@ -45,7 +56,7 @@ export class Guest<State, Action, Update> extends Changing {
   isDone = () => ['full', 'other', 'elsewhere', 'over'].includes(this.stage);
 
   readonly source: Source<Update, Action> = {
-    current: () => this.rules.atRest(this.update!),
+    current: () => this.rules!.atRest(this.update),
     listen: (show) => {
       this.shows.add(show);
       return () => {
@@ -76,33 +87,44 @@ export class Guest<State, Action, Update> extends Changing {
 
   private hear(m: ToGuest<Update>) {
     if (this.isDone()) return;
-    if (m.t === 'full' || m.t === 'other' || m.t === 'elsewhere' || m.t === 'over') {
+    if (m.t === 'full' || m.t === 'other' || m.t === 'elsewhere' || m.t === 'over') this.finish(m.t);
+    else if (m.t === 'lobby' || m.t === 'waits') {
       this.stage = m.t;
-      this.wire.close();
-    } else {
       this.names = m.names;
-      if (m.t === 'lobby') {
-        this.stage = 'lobby';
-        this.update = null;
-        this.game = 0;
-        this.returning = false;
-      } else {
-        this.missing = m.missing;
-        this.votes = m.votes ?? null;
-        if (m.t === 'game') {
-          const next = this.returning || m.game !== this.game;
-          if (next) {
-            this.sitting++;
-            this.dealt = !this.returning;
-            this.returning = false;
-          }
-          this.game = m.game;
-          this.stage = 'game';
-          this.update = m.update;
-          if (!next) this.shows.forEach((show) => show(m.update));
+      this.plays = m.t === 'waits' ? m.plays : null;
+      this.players = m.t === 'waits' ? m.players : [];
+      this.update = null;
+      this.game = 0;
+      this.returning = false;
+    } else {
+      if (m.t === 'game') {
+        const rules = this.find(m.plays);
+        if (!rules) return this.finish('other');
+        this.rules = rules;
+      }
+      this.names = m.names;
+      this.missing = m.missing;
+      this.votes = m.votes ?? null;
+      if (m.t === 'game') {
+        const next = this.returning || m.game !== this.game;
+        if (next) {
+          this.sitting++;
+          this.dealt = !this.returning;
+          this.returning = false;
         }
+        this.game = m.game;
+        this.plays = m.plays;
+        this.stage = 'game';
+        this.update = m.update;
+        if (!next) this.shows.forEach((show) => show(m.update));
       }
     }
+    this.changed();
+  }
+
+  private finish(stage: 'full' | 'other' | 'elsewhere' | 'over') {
+    this.stage = stage;
+    this.wire.close();
     this.changed();
   }
 }

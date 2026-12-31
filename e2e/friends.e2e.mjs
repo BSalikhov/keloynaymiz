@@ -61,7 +61,7 @@ export default {
     assert.ok((await recolored(page, code)) < SPECKS);
   },
 
-  'three phones play together; one drops out and comes back': async ({ open }) => {
+  'three phones play together; one drops out and comes back': async ({ open, url }) => {
     const host = await open('/game/durak');
     const anna = await open('/game/durak', { locale: 'ru-RU' });
     const ali = await open('/game/durak', { locale: 'uz-UZ' });
@@ -88,7 +88,7 @@ export default {
     assert.match(await anna.getByTestId('seat-0').innerText(), /Bek/);
     assert.ok((await anna.getByTestId('seat-2').boundingBox()).x < (await anna.getByTestId('seat-0').boundingBox()).x);
 
-    const kept = () => host.evaluate(() => localStorage.getItem('zerikma:friends:durak'));
+    const kept = () => host.evaluate(() => localStorage.getItem('zerikma:friends'));
     const first = await kept();
     for (let i = 0; i < 60; i++) {
       for (const page of [host, anna, ali]) await nudge(page);
@@ -102,10 +102,9 @@ export default {
     await host.getByTestId('waiting').waitFor({ timeout: 15000 });
     assert.equal(await host.getByTestId('waiting').innerText(), 'Waiting for Anna');
     await ali.getByTestId('waiting').waitFor({ timeout: 5000 });
-    const saved = await host.evaluate(() => JSON.parse(localStorage.getItem('zerikma:friends:durak')).data.state);
+    const saved = await host.evaluate(() => JSON.parse(localStorage.getItem('zerikma:friends')).data.state);
     const back = await context.newPage();
-    await back.goto(host.url());
-    await back.getByTestId('friends').click();
+    await back.goto(`${url}/friends`);
     await until(() => back.getByTestId('my-name').inputValue(), 'Anna'); // remembered
     await back.getByTestId('join-game').click();
     await host.getByTestId('connect-again').click();
@@ -118,9 +117,10 @@ export default {
 
     await host.getByTestId('new-game').click();
     await host.getByTestId('confirm-new').click();
-    await ali.getByTestId('party-over').waitFor();
-    await back.getByTestId('party-over').waitFor();
-    assert.equal(await host.evaluate(() => localStorage.getItem('zerikma:friends:durak')), null);
+    // Everyone is back at the list, still connected.
+    for (const page of [ali, back]) await page.getByTestId('wait-start').waitFor();
+    for (const page of [host, ali, back]) assert.deepEqual(await people(page), ['Bek', 'Anna', 'Ali']);
+    assert.equal(await host.evaluate(() => localStorage.getItem('zerikma:friends')), null);
     assert.equal(await host.evaluate(() => localStorage.getItem('zerikma:stats:durak')), null);
   },
 
@@ -191,15 +191,15 @@ export default {
     await page.getByTestId('create-game').click();
     await page.getByTestId('players-6').click();
     await page.getByTestId('attackers-all').click();
-    assert.equal((await people(page)).length, 6);
+    await page.getByTestId('level-medium').waitFor(); // for the five computers
     await page.getByTestId('players-3').click();
-    assert.deepEqual(await people(page), ['Bek', 'Computer 1', 'Computer 2']);
-    await page.getByTestId('remove-2').click();
+    await page.getByTestId('players-2').click();
+    assert.deepEqual(await people(page), ['Bek']);
     assert.equal(await page.getByTestId('attackers-all').count(), 0); // two or three play the same either way
     await page.getByTestId('passing-off').click();
     await page.getByTestId('start').click();
     await until(async () => (await hand(page)).length, (n) => n >= 5);
-    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('zerikma:friends:durak')).data.state.passing), false);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('zerikma:friends')).data.state.passing), false);
     // Looking elsewhere does not end it.
     await page.getByTestId('go-back').click();
     await page.getByTestId('tile-durak').click();

@@ -1,5 +1,3 @@
-import { load, remove, save } from '@/shared/storage';
-
 import { Changing } from './party';
 import type { Wire } from './wire';
 
@@ -25,7 +23,7 @@ const FIRST_WAIT_MS = 500;
 const LONGEST_WAIT_MS = 15_000;
 const [NO_ROOM, ELSEWHERE, TAKEN, CLOSED, CROWDED] = [4004, 4008, 4009, 4010, 4013];
 
-/** Where a game is. With the key, this phone is its host. */
+/** Where a group is. With the key, this phone is its host. */
 export type Place = { code: string; key?: string };
 export type HostPlace = Required<Place>;
 
@@ -35,21 +33,18 @@ export const isPlace = (x: unknown): x is Place => {
   return typeof p === 'object' && p !== null && isCode(p.code) && (p.key === undefined || /^[0-9a-f]{32}$/.test(p.key));
 };
 
-const placeKey = (gameId: string) => `online:${gameId}`;
-/** The last game over the internet, so that a closed app can find its way back. */
-export const loadPlace = (gameId: string) => load(placeKey(gameId), 1, isPlace);
-export const savePlace = (gameId: string, place: Place) => save(placeKey(gameId), 1, place);
-export const forgetPlace = (gameId: string) => remove(placeKey(gameId));
-
 /** The code in what someone typed or pasted: a code, or the whole message with the link. */
 export function codeIn(text: string): string | null {
   const code = /room=(\d{9})\b/.exec(text)?.[1] ?? text.replace(/[\s-]/g, '');
   return isCode(code) ? code : null;
 }
 export const shown = (code: string) => code.replace(/(\d{3})(?=\d)/g, '$1 ');
-/** To the home page, which GitHub Pages answers properly; Telegram shows no preview for the others. */
-export const linkTo = (gameId: string, code: string, here = location.href) =>
-  `${here.split(/\/game\/|\/?[?#]/)[0]}/?game=${gameId}&room=${code}`;
+/**
+ * To the home page, which GitHub Pages answers properly; Telegram shows no preview for the others.
+ * The game in it is only for the previous version of the app, which does nothing with a link without one.
+ */
+export const linkTo = (code: string, here = location.href) =>
+  `${here.split(/\/(?:game|friends)(?=[/?#]|$)|\/?[?#]/)[0].replace(/\/$/, '')}/?game=checkers&room=${code}`;
 
 const random = (bytes: number) => [...crypto.getRandomValues(new Uint8Array(bytes))];
 const newCode = () => {

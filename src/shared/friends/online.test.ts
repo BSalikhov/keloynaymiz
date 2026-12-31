@@ -1,9 +1,10 @@
 import { checkersParty } from '@/games/checkers/party';
 import { legalMoves } from '@/games/checkers/rules';
 
+import { Group } from './group';
 import { Guest } from './guest';
 import { codeIn, GuestLine, HostLine, linkTo, shown } from './online';
-import { HostRoom } from './room';
+import { finder } from './testing';
 
 /** Stands in for the server and the network. */
 class FakeSocket {
@@ -55,10 +56,14 @@ test('codes are read from what people type or paste', () => {
 });
 
 test('the link opens the home page of the app, wherever it is hosted', () => {
-  expect(linkTo('durak', '123456789', 'https://a.github.io/zerikma/game/durak?x=1')).toBe(
-    'https://a.github.io/zerikma/?game=durak&room=123456789',
-  );
-  expect(linkTo('checkers', '123456789', 'http://127.0.0.1:80/game/checkers')).toBe('http://127.0.0.1:80/?game=checkers&room=123456789');
+  for (const [here, base] of [
+    ['https://a.github.io/zerikma/friends?game=chess', 'https://a.github.io/zerikma'],
+    ['https://a.github.io/zerikma/game/durak?x=1', 'https://a.github.io/zerikma'],
+    ['http://127.0.0.1:80/friends', 'http://127.0.0.1:80'],
+    ['http://127.0.0.1:80/?room=1', 'http://127.0.0.1:80'],
+  ]) {
+    expect(linkTo('123456789', here)).toBe(`${base}/?game=checkers&room=123456789`);
+  }
 });
 
 test('a new game has its own code and key, and keeps them', () => {
@@ -151,14 +156,14 @@ test('a second window of the host stops the first for good', () => {
 
 /** Two phones and a small stand-in for the server between them. */
 function online() {
-  const room = new HostRoom(checkersParty, { id: 'h', name: 'Bek' });
-  const hostLine = new HostLine(null, (wire) => room.welcome(wire), () => {});
+  const group = new Group({ id: 'h', name: 'Bek' });
+  const hostLine = new HostLine(null, (wire) => group.welcome(wire), () => {});
   const h = FakeSocket.last();
   h.open();
   h.say('pong');
   const guestLine = new GuestLine(hostLine.place.code);
   const g = FakeSocket.last();
-  const guest = new Guest(checkersParty, guestLine.wire, { id: 'a', name: 'Anna' });
+  const guest = new Guest(finder(checkersParty), guestLine.wire, { id: 'a', name: 'Anna' });
   const connect = (host: FakeSocket, friend: FakeSocket, line: string) => {
     host.send = (text) => {
       const [, to, message] = /^m(\w+):(.*)$/s.exec(text) ?? [];
@@ -171,58 +176,60 @@ function online() {
   };
   g.open();
   connect(h, g, 'aaaa');
-  return { room, hostLine, h, guestLine, g, guest, connect };
+  return { group, hostLine, h, guestLine, g, guest, connect };
 }
 
 test('a friend joins and plays over the server', () => {
-  const { room, guest } = online();
+  const { group, guest } = online();
   expect(guest.names).toEqual(['Bek', 'Anna']);
-  room.start('easy', { side: 'b' });
+  group.pick(checkersParty);
+  group.setChoices({ side: 'b' });
+  group.start();
   expect(guest.stage).toBe('game');
   guest.source.act(legalMoves(guest.source.current().table.board)[0]);
-  expect(room.engine!.state.board.turn).toBe('b');
-  room.end();
+  expect(group.table!.engine.state.board.turn).toBe('b');
+  group.end();
   expect(guest.stage).toBe('over');
 });
 
-test('a friend who drops out in the lobby keeps the seat, unless someone else needs it', () => {
-  const { room, h } = online();
+test('a friend who drops out between games stays on the list', () => {
+  const { group, h } = online();
   h.say('caaaa');
-  expect(room.names()).toEqual(['Bek', 'Anna']);
-  expect(room.missingSeats()).toEqual([1]);
-  h.say('obbbb');
-  h.say(`mbbbb:${JSON.stringify({ t: 'hello', id: 'b', name: 'Ali', plays: 'checkers' })}`);
-  expect(room.names()).toEqual(['Bek', 'Ali']);
-  expect(room.missingSeats()).toEqual([]);
+  expect(group.names()).toEqual(['Bek', 'Anna']);
+  expect(group.away()).toEqual([1]);
 });
 
 test('a friend’s phone comes back to its seat by itself, with the position as it is now', () => {
-  const { room, h, g, guest, connect } = online();
-  room.start('easy', { side: 'w' });
+  const { group, h, g, guest, connect } = online();
+  group.pick(checkersParty);
+  group.setChoices({ side: 'w' });
+  group.start();
   const sitting = guest.sitting;
   g.drop();
   h.say('caaaa');
   expect(guest.stage).toBe('lost');
-  expect(room.missing()).toEqual(['Anna']);
-  room.source.act(legalMoves(room.engine!.state.board)[0]); // paused or not, Anna must see the truth
+  expect(group.table!.missing()).toEqual(['Anna']);
+  group.table!.source!.act(legalMoves(group.table!.engine.state.board)[0]); // paused or not, Anna must see the truth
   jest.advanceTimersByTime(5000);
   const back = FakeSocket.last();
   expect(back).not.toBe(g);
   back.open();
   connect(h, back, 'cccc');
   expect(guest.stage).toBe('game');
-  expect(room.missing()).toEqual([]);
+  expect(group.table!.missing()).toEqual([]);
   expect(guest.sitting).toBe(sitting + 1); // shown afresh
   expect(guest.dealt).toBe(false);
-  expect(guest.source.current().table.board).toEqual(room.engine!.state.board);
-  room.end();
+  expect(guest.source.current().table.board).toEqual(group.table!.engine.state.board);
+  group.end();
 });
 
 test('the host’s line breaks: all wait, then go on', () => {
-  const { room, hostLine, h, g, guest, connect } = online();
-  room.start('easy', { side: 'w' });
+  const { group, hostLine, h, g, guest, connect } = online();
+  group.pick(checkersParty);
+  group.setChoices({ side: 'w' });
+  group.start();
   h.drop();
-  expect(room.missing()).toEqual(['Anna']);
+  expect(group.table!.missing()).toEqual(['Anna']);
   g.say('h0');
   expect(guest.stage).toBe('lost');
   jest.advanceTimersByTime(5000);
@@ -230,15 +237,17 @@ test('the host’s line breaks: all wait, then go on', () => {
   back.open();
   connect(back, g, 'aaaa');
   expect(hostLine.open).toBe(true);
-  expect(room.missing()).toEqual([]);
+  expect(group.table!.missing()).toEqual([]);
   expect(guest.stage).toBe('game');
-  room.end();
+  group.end();
 });
 
 test('a host whose app was closed between games opens the lobby again', () => {
-  const { room, h, g, guest, connect } = online();
-  room.start('easy', { side: 'w' });
-  const later = new HostRoom(checkersParty, { id: 'h', name: 'Bek' });
+  const { group, h, g, guest, connect } = online();
+  group.pick(checkersParty);
+  group.setChoices({ side: 'w' });
+  group.start();
+  const later = new Group({ id: 'h', name: 'Bek' });
   const line = new HostLine(null, (wire) => later.welcome(wire), () => {});
   const again = FakeSocket.last();
   again.open();
@@ -247,11 +256,13 @@ test('a host whose app was closed between games opens the lobby again', () => {
   expect(guest.stage).toBe('lobby');
   expect(guest.game).toBe(0);
   const sitting = guest.sitting;
-  later.start('easy', { side: 'w' });
+  later.pick(checkersParty);
+  later.setChoices({ side: 'w' });
+  later.start();
   expect(guest.sitting).toBe(sitting + 1);
   expect(guest.dealt).toBe(true);
   later.end();
-  room.end();
+  group.end();
   line.close();
 });
 
@@ -261,7 +272,7 @@ test.each([
   ['x4013', 'full'],
 ])('%s ends it for a friend: %s', (text, stage) => {
   const line = new GuestLine('123456789');
-  const guest = new Guest(checkersParty, line.wire, { id: 'a', name: 'Anna' });
+  const guest = new Guest(finder(checkersParty), line.wire, { id: 'a', name: 'Anna' });
   FakeSocket.last().open();
   FakeSocket.last().say(text);
   jest.advanceTimersByTime(60_000);
@@ -270,9 +281,9 @@ test.each([
 });
 
 test('rubbish from the server or a friend does no harm', () => {
-  const { room, h, g, guest } = online();
+  const { group, h, g, guest } = online();
   for (const text of ['', 'z', 'm', 'mnobody:{}', 'maaaa', 'maaaa:', 'maaaa:{', 'maaaa:null', 'maaaa:5', 'o']) h.say(text);
   for (const text of ['', 'z', 'm', 'm{', 'mnull', 'm5']) g.say(text);
-  expect(room.names()).toEqual(['Bek', 'Anna']);
+  expect(group.names()).toEqual(['Bek', 'Anna']);
   expect(guest.stage).toBe('lobby');
 });

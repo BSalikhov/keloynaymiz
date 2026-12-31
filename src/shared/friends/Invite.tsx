@@ -8,7 +8,6 @@ import { Body, Button, Field } from '@/shared/ui';
 import { codeIn, linkTo, shown, type GuestLine, type HostLine } from './online';
 
 type Line = HostLine | GuestLine;
-type GameId = 'durak' | 'checkers' | 'chess';
 
 /** What the line to the server is waiting for. */
 export function LineState({ line }: { line: Line }) {
@@ -21,14 +20,14 @@ export function LineState({ line }: { line: Line }) {
   );
 }
 
-/** The code of the game and a way to send it. `again` is for a friend who has been in it already. */
-export function Invite({ gameId, code, quiet, again }: { gameId: string; code: string; quiet?: boolean; again?: boolean }) {
+/** The code of the group and a way to send it. `again` is for a friend who has been in it already. */
+export function Invite({ code, quiet, again }: { code: string; quiet?: boolean; again?: boolean }) {
   const t = useText();
   const { colors, display } = useTheme();
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
-  const link = linkTo(gameId, code);
+  const link = linkTo(code);
   const send = () => {
-    const text = t('inviteText').replace('{game}', t(gameId as GameId)).replace('{link}', link).replace('{code}', shown(code));
+    const text = t('inviteText').replace('{link}', link).replace('{code}', shown(code));
     if (navigator.share) return void navigator.share({ text }).catch(() => {}); // closing the list of apps is no error
     const copy = navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('no clipboard'));
     copy.then(

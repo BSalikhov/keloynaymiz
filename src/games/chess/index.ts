@@ -1,7 +1,7 @@
 import type { Game } from '../types';
 import { Icon } from './Icon';
 import { GAME_ID, isSave, SAVE_VERSION } from './save';
-import { Screen } from './Screen';
+import { party, Screen } from './Screen';
 
 export const chess: Game = {
   id: GAME_ID,
@@ -12,4 +12,5 @@ export const chess: Game = {
   summary: (stats) => ({ label: 'wins', value: stats.won }),
   Icon,
   Screen,
+  party,
 };

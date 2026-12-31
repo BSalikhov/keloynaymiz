@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 
+import type { AnyGame } from '@/shared/friends/party';
 import type { TextKey } from '@/shared/i18n';
 import type { Stats } from '@/shared/storage';
 
@@ -15,6 +16,8 @@ export type Game = {
   /** Picture for the home tile; fills its parent. */
   Icon: ComponentType;
   Screen: ComponentType;
+  /** How it is played with friends on their own phones, if it is. */
+  party?: AnyGame;
 };
 
 export const saveKey = (gameId: string) => `save:${gameId}`;

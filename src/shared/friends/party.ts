@@ -69,12 +69,14 @@ export type Setting = {
   options: { value: string; label: TextKey }[];
   /** With fewer players it makes no difference, so it is not shown. */
   from?: number;
+  /** Used instead when it is about the first player and that is not the host; says {name}. */
+  labelFor?: TextKey;
 };
 /** The value picked for each setting, by its id. */
 export type Picked = Record<string, string>;
 export const usual = (settings: Setting[] = []): Picked => Object.fromEntries(settings.map((s) => [s.id, s.options[0].value]));
 
-/** How a game is played by several people, each on their own phone. The host is seat 0. */
+/** How a game is played by several people, each on their own phone. */
 export type PartyRules<State, Action, Update> = {
   id: string;
   most: number;
@@ -96,14 +98,26 @@ export type PartyRules<State, Action, Update> = {
 
 export type PartyGame<State, Action, Update> = PartyRules<State, Action, Update> & { Board: ComponentType<BoardProps<Update, Action>> };
 
+// Who runs or shows the games never looks inside one, so its types do not matter there.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export type AnyRules = PartyRules<any, any, any>;
+export type AnyGame = PartyGame<any, any, any>;
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
 export type ToGuest<Update> =
+  /** Between games: everyone who is connected. */
   | { t: 'lobby'; names: Names }
-  | { t: 'game'; game: number; names: Names; missing: string[]; update: Update; votes?: Votes | null }
+  | { t: 'game'; plays: string; game: number; names: Names; missing: string[]; update: Update; votes?: Votes | null }
   | { t: 'people'; names: Names; missing: string[]; votes?: Votes | null }
+  /** To those who do not play this time. They learn who does, and nothing about the game. */
+  | { t: 'waits'; plays: string; names: Names; players: Names }
   | { t: 'full' }
-  | { t: 'other' } // the host is playing a different game
+  | { t: 'other' } // one of the two phones has a version of the app that knew only connections for one game
   | { t: 'elsewhere' } // another window of this phone has taken over
   | { t: 'over' };
+
+/** What a friend's phone names in its hello. Earlier versions named one game there, or nothing. */
+export const GROUP = 'group';
 
 export type ToHost<Action> =
   | { t: 'hello'; id: string; name: string; plays?: string }

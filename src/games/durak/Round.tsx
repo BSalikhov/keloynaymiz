@@ -306,7 +306,7 @@ export function Round(props: BoardProps<Update, Action>) {
             <Button
               quiet={end === null}
               testID="new-game"
-              label={quit.label}
+              label={finished ? exit.label : quit.label}
               onPress={() => (finished ? exit.run() : setAsking(true))}
               style={styles.half}
             />

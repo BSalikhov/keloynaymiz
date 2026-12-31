@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { useGameOpens } from '@/shared/friends/parties';
 import { useLanguage } from '@/shared/i18n';
 import { SettingsProvider } from '@/shared/settings';
 import { useTheme } from '@/shared/theme';
@@ -13,6 +14,7 @@ import { useTheme } from '@/shared/theme';
 function Screens() {
   const theme = useTheme();
   const language = useLanguage();
+  useGameOpens();
 
   useEffect(() => {
     if (Platform.OS === 'web') document.documentElement.lang = language; // for screen readers and translators
@@ -30,6 +32,7 @@ function Screens() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }}>
         {/* A swipe in a game is a move, not a way back. */}
         <Stack.Screen name="game/[id]" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="friends" options={{ gestureEnabled: false }} />
       </Stack>
     </>
   );

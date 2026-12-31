@@ -99,6 +99,7 @@ export const duelParty = <State extends { turn: Side }, Move>(
     {
       id: 'side',
       label: rules.sideLabel,
+      labelFor: 'sideOf',
       options: [
         { value: 'w', label: 'white' },
         { value: 'b', label: 'black' },

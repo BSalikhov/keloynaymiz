@@ -9,3 +9,6 @@ import type { Game } from './types';
 export const games: Game[] = [checkers, chess, game2048, colors, durak];
 
 export const findGame = (id: string): Game | undefined => games.find((g) => g.id === id);
+
+/** Those that a group of friends can play, each on their own phone. */
+export const groupGames = games.flatMap(({ title, Icon, party }) => (party ? [{ title, Icon, party }] : []));

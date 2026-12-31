@@ -1,8 +1,8 @@
 import { useEffect, useState, type ComponentType } from 'react';
 
-import { canPlayWithFriends, Friends, hasParty } from '@/shared/friends/Friends';
+import { canPlayWithFriends } from '@/shared/friends/parties';
 import type { BoardProps } from '@/shared/friends/party';
-import { useInvited } from '@/shared/friends/useInvited';
+import { useOpenFriends } from '@/shared/friends/useOpenFriends';
 import { HelpButton } from '@/shared/HelpButton';
 import { useText, type TextKey } from '@/shared/i18n';
 import { load, remove, save } from '@/shared/storage';
@@ -15,7 +15,7 @@ import { duelParty, type DuelRules, type Update } from './party';
 import { Play } from './Play';
 import { Setup } from './Setup';
 
-/** Makes the whole screen of a board game for two: setup, playing on this phone, and friends on their own. */
+/** Makes a board game for two: its own screen, with the setup and playing on this phone, and its part for friends on theirs. */
 export function duelScreen<State extends { turn: Side }, Move>(game: {
   title: TextKey;
   rules: DuelRules<State, Move>;
@@ -34,11 +34,10 @@ export function duelScreen<State extends { turn: Side }, Move>(game: {
   }
   const party = { ...duelParty(rules), Board: FriendsMatch };
 
-  return function Screen() {
+  function Screen() {
     const t = useText();
     const [saved, setSaved] = useState<Save<State> | null | 'loading'>('loading');
-    const invited = useInvited() !== null;
-    const [friends, setFriends] = useState(() => hasParty(rules.id) || invited);
+    const openFriends = useOpenFriends(rules.id);
 
     useEffect(() => {
       void load(KEY, saveVersion, isSave).then(setSaved);
@@ -55,15 +54,14 @@ export function duelScreen<State extends { turn: Side }, Move>(game: {
     };
 
     return (
-      <Page title={t(title)} scroll={saved === null && !friends} right={<HelpButton gameId={rules.id} />}>
-        {friends ? (
-          <Friends game={party} onClose={() => setFriends(false)} />
-        ) : saved === 'loading' ? null : saved ? (
+      <Page title={t(title)} scroll={saved === null} right={<HelpButton gameId={rules.id} />}>
+        {saved === 'loading' ? null : saved ? (
           <Play rules={rules} saveVersion={saveVersion} Match={Match} initial={saved} onNewGame={leave} />
         ) : (
-          <Setup sideLabel={rules.sideLabel} onStart={start} onFriends={canPlayWithFriends() ? () => setFriends(true) : null} />
+          <Setup sideLabel={rules.sideLabel} onStart={start} onFriends={canPlayWithFriends() ? openFriends : null} />
         )}
       </Page>
     );
-  };
+  }
+  return { Screen, party };
 }
