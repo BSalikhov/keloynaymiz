@@ -1,6 +1,8 @@
 // Russian checkers. Cells are 0-63, row by row from the top; white starts at the bottom.
 
-export type Side = 'w' | 'b';
+import { other, type Side } from '../duel/mode';
+
+export type { Side };
 export type Piece = { id: number; side: Side; king: boolean; cell: number };
 export type State = { pieces: Piece[]; turn: Side; quiet: number; seen: string[] };
 /** `path` is the landing cells in order; `captured` the cells of taken pieces. */
@@ -26,8 +28,6 @@ const RAYS: number[][][] = Array.from({ length: 64 }, (_, cell) =>
 
 const isDark = (cell: number) => ((cell >> 3) + cell) % 2 === 1;
 const promotes = (value: number, cell: number) => (value === 1 && cell < 8) || (value === -1 && cell > 55);
-
-export const other = (side: Side): Side => (side === 'w' ? 'b' : 'w');
 
 export function toBoard(state: Pick<State, 'pieces'>): Board {
   const board: Board = new Array(64).fill(0);

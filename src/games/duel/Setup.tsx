@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
-import { useText } from '@/shared/i18n';
+import { useText, type TextKey } from '@/shared/i18n';
 import { Button, Choice } from '@/shared/ui';
 
-import type { Side } from './rules';
-import type { Level, Mode } from './save';
+import type { Level, Mode, Side } from './mode';
 
-export function Setup({ onStart, onFriends }: { onStart(mode: Mode): void; onFriends: (() => void) | null }) {
+export function Setup(props: { sideLabel: TextKey; onStart(mode: Mode): void; onFriends: (() => void) | null }) {
+  const { sideLabel, onStart, onFriends } = props;
   const t = useText();
   const [kind, setKind] = useState<Mode['kind']>('computer');
   const [level, setLevel] = useState<Level>('easy');
@@ -38,7 +38,7 @@ export function Setup({ onStart, onFriends }: { onStart(mode: Mode): void; onFri
           />
           <Choice
             name="side"
-            label={t('yourSide')}
+            label={t(sideLabel)}
             value={human}
             onChange={(v) => setHuman(v)}
             options={[

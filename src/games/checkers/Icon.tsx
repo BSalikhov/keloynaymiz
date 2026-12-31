@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
-import { boardColors, PieceView } from './PieceView';
+import { boardColors } from '../duel/look';
+import { PieceView } from './PieceView';
 
 /** A corner of the board, three squares by two. */
 export function Icon() {

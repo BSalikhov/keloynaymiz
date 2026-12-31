@@ -1,7 +1,7 @@
 import type { Rng } from '@/shared/rng';
 
-import { applyMove, boardMoves, legalMoves, other, result, toBoard, valueAfter, type Board, type Move, type Side, type State } from './rules';
-import type { Level } from './save';
+import { other, type Level } from '../duel/mode';
+import { applyMove, boardMoves, legalMoves, result, toBoard, valueAfter, type Board, type Move, type Side, type State } from './rules';
 
 const WIN = 100_000;
 const HARD_MS = 600;

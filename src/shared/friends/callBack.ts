@@ -30,7 +30,7 @@ async function subscribe(): Promise<string> {
 export function useCallBack(line: HostLine | GuestLine | undefined, gameId: string, code: string | undefined) {
   const t = useText();
   const [permission, setPermission] = useState(() => (canCallBack() ? Notification.permission : 'denied'));
-  const [title, body] = [t(gameId as 'durak' | 'checkers'), t('comeBack')];
+  const [title, body] = [t(gameId as 'durak' | 'checkers' | 'chess'), t('comeBack')];
 
   const ready = !!line && !!code && permission === 'granted';
   const open = !!line?.open;

@@ -1,6 +1,6 @@
 # Zerikma
 
-Casual games that work without internet. So far: Russian checkers, 2048, color match and Durak.
+Casual games that work without internet. So far: Russian checkers, chess, 2048, color match and Durak.
 
 - Design: `docs/superpowers/specs/2026-12-30-zerikma-design.md`
 - Plans: `docs/superpowers/plans/`
@@ -55,5 +55,9 @@ There are no secrets; the server makes its key for notifications by itself.
 Create `src/games/<name>/` exporting a `Game` (see `src/games/types.ts`), add it
 to `src/games/registry.ts`, and add its text to `src/shared/i18n.ts`. Keep the
 rules free of React so that they can be tested and reused.
+
+Board games for two (checkers, chess) share `src/games/duel/`: setup, the board, playing on one phone, against the
+computer and with friends. Such a game brings its rules (`DuelRules`) and what its board looks like. A computer player
+that thinks for long does so in short stretches, so that the screen never freezes.
 
 `scripts/make-sounds.mjs`, `scripts/make-icons.mjs` and `scripts/make-gems.mjs` regenerate the sounds, icons and gems.

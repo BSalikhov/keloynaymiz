@@ -8,7 +8,7 @@ import { Body, Button, Field } from '@/shared/ui';
 import { codeIn, linkTo, shown, type GuestLine, type HostLine } from './online';
 
 type Line = HostLine | GuestLine;
-type GameId = 'durak' | 'checkers';
+type GameId = 'durak' | 'checkers' | 'chess';
 
 /** What the line to the server is waiting for. */
 export function LineState({ line }: { line: Line }) {

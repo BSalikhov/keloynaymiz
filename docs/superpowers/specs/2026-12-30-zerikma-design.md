@@ -113,6 +113,27 @@ agreed on 2026-12-30, see `2026-12-30-online-friends-design.md`), accounts, ads,
 - The computer replies within about one second. **(call)**
 - Statistics count games against the computer only. **(call)**
 
+### Chess
+
+Chosen by the owner on 2026-12-31, without details; everything marked **(call)** was picked by the builder.
+
+- All the usual rules: castling, en passant, a pawn becomes a queen, rook, bishop or knight as the
+  player picks, check, checkmate and stalemate.
+- Draws come by themselves, without asking: stalemate, the same position three times, 50 moves
+  each without a capture or a pawn move, or too few pieces left for a checkmate. **(call)**
+- Against the computer (easy, medium, hard), two people on one phone, or a friend on another
+  phone, set up exactly like checkers.
+- Tapping a piece shows a dot on every square it can go to and a ring around what it can take.
+  The last move is tinted, and the square of a king in check is red. **(call)**
+- At the end the reason stands beside the result (Checkmate, Stalemate, ...).
+- Easy plays a random move now and then and looks only at captures; medium looks two moves
+  ahead; hard thinks for about a second. Medium and hard know some openings, so games differ.
+  The computer thinks in short stretches, so the screen never stops. **(call)**
+- The board is the one from checkers, with small letters and numbers at the edge. The pieces
+  were drawn for this app, so no licence is needed. **(call)**
+- No clock, no taking back, no offering a draw in the first version. **(call)**
+- Statistics count games against the computer only.
+
 ### Durak (throw-in, подкидной)
 
 - 36 cards, 6 each, 2-6 players: one person against computer players. The number
@@ -183,7 +204,7 @@ over Wi-Fi or a phone's hotspot, without internet, once both have scanned a code
 
 - Durak for 2-6 people. The host picks how many play, who may attack and whether
   passing is allowed; computers take the empty seats and make room for friends.
-- Checkers for 2. The host picks white, black or random, and sides change each
+- Checkers and chess for 2. The host picks white, black or random, and sides change each
   game.
 - The host creates a game. For each friend: the friend scans the host's code, the
   host scans the friend's. The host's phone runs the game and sends each phone

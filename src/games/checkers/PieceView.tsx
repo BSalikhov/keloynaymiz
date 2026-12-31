@@ -2,8 +2,6 @@ import { StyleSheet, View } from 'react-native';
 
 import type { Side } from './rules';
 
-export const boardColors = { light: '#DDE6D2', dark: '#3E6E58', frame: '#24473A', mark: '#FFC93C' };
-
 const LOOK = {
   w: { fill: '#FBF8EE', rim: '#CFC9B4', ring: '#DAD4C0', crown: '#A81C3B' },
   b: { fill: '#23282B', rim: '#0B0D0E', ring: '#4A5357', crown: '#FFC93C' },

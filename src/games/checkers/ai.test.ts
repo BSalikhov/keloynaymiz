@@ -2,7 +2,7 @@ import { seeded } from '@/shared/testing';
 
 import { chooseMove } from './ai';
 import { applyMove, legalMoves, newGame, result, type Side } from './rules';
-import type { Level } from './save';
+import type { Level } from '../duel/mode';
 import { fastClock, pos } from './testing';
 
 const levels: Level[] = ['easy', 'medium', 'hard'];

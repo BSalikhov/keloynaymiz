@@ -2,8 +2,9 @@ import { Guest } from '@/shared/friends/guest';
 import { HostRoom, isSavedRoom } from '@/shared/friends/room';
 import type { Wire } from '@/shared/friends/wire';
 
-import { checkersParty, CheckersRunner, sideOf, type Table } from './party';
-import { legalMoves, newGame, type Move } from './rules';
+import { sideOf, type Table } from '../duel/party';
+import { checkersParty } from './party';
+import { legalMoves, newGame, type Move, type State } from './rules';
 import { cellOf, pos } from './testing';
 
 const me = { id: 'h', name: 'Bek' };
@@ -84,7 +85,7 @@ test('the computer can stand in, after the last move has been shown', () => {
 });
 
 test('saved tables are checked', () => {
-  const good: Table = { board: newGame(), white: 1 };
+  const good: Table<State> = { board: newGame(), white: 1 };
   expect(checkersParty.isState(JSON.parse(JSON.stringify(good)))).toBe(true);
   for (const bad of [null, {}, { board: newGame() }, { board: newGame(), white: 2 }, { board: {}, white: 0 }]) {
     expect(checkersParty.isState(bad)).toBe(false);
@@ -95,7 +96,7 @@ test('saved tables are checked', () => {
 test('the runner waits for a long capture to be shown before the computer answers', () => {
   const moves: Move[] = [];
   const board = pos('w', 'c3', 'd4 f6 a7');
-  const runner = new CheckersRunner({
+  const runner = checkersParty.run({
     state: { board, white: 0 },
     level: 'easy',
     isComputer: (seat) => seat === 1,
