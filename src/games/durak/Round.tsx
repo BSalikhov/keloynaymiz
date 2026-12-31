@@ -196,6 +196,9 @@ export function Round(props: BoardProps<Update, Action>) {
   // All is answered; the round goes on once this attacker adds a card or says "done".
   const asked = view.table.length > 0 && view.turn !== view.defender ? view.turn : null;
 
+  // With nothing to add once all is beaten, an attacker says "бито", as at a real table.
+  const doneLabel = t(asked !== null && canAct && !usesHand && !view.taking ? 'beatenSay' : 'done');
+
   const status = closing
     ? closing.taken
       ? closing.defender === me
@@ -208,7 +211,7 @@ export function Round(props: BoardProps<Update, Action>) {
         ? t('youTake')
       : !usesHand && asked !== null
         ? canAct
-          ? t('tapDone')
+          ? t('tapDone').replace('{button}', doneLabel)
           : t('waitingFor').replace('{name}', nameOf(asked))
       : !usesHand
         ? `${nameOf(view.turn)} ${t(view.turn === view.defender ? 'defends' : 'attacks')}…`
@@ -321,7 +324,7 @@ export function Round(props: BoardProps<Update, Action>) {
             {!finished && (
               <Button
                 testID={defending ? 'take' : 'done'}
-                label={t(defending ? 'take' : 'done')}
+                label={defending ? t('take') : doneLabel}
                 disabled={!legal.some((a) => a.type === 'take' || a.type === 'pass')}
                 onPress={() => person({ type: defending ? 'take' : 'pass' })}
                 style={styles.half}

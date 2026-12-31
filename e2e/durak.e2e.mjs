@@ -73,7 +73,8 @@ export default {
     const page = await open('/game/durak', {}, saved(['h6 cA', 'h9 dK']));
     await tap(page, 'h6');
     await until(() => table(page), (t) => t.includes('h9')); // the computer beats it
-    await until(() => page.getByTestId('status').innerText(), 'Nothing more to add. Tap Done');
+    await until(() => page.getByTestId('status').innerText(), 'Nothing more to add. Tap Beaten');
+    assert.equal(await page.getByTestId('done').innerText(), 'Beaten');
     await page.waitForTimeout(2500);
     assert.deepEqual(await table(page), ['h6', 'h9']); // nothing fits, and still the game waits for me
     await page.getByTestId('done').click();
@@ -113,6 +114,7 @@ export default {
     await tap(page, 'h6');
     await page.getByTestId('done').waitFor();
     await until(() => page.getByTestId('status').innerText(), 'Throw in more, or tap Done');
+    assert.equal(await page.getByTestId('done').innerText(), 'Done'); // something still fits
     assert.ok(await page.getByTestId('card-cA').isDisabled());
     assert.ok(await page.getByTestId('card-d9').isEnabled());
     await tap(page, 'd9');
@@ -415,7 +417,8 @@ export default {
     // The computer in seat 2 could add d6 or d9; the person has nothing that fits.
     const page = await open('/game/durak', {}, saved(['h6 cA cK', 'h9 dK dQ', 'd6 d9 c7'], { deck: 's6 c8 c10 cJ' }));
     await tap(page, 'h6');
-    await until(() => page.getByTestId('status').innerText(), 'Nothing more to add. Tap Done');
+    await until(() => page.getByTestId('status').innerText(), 'Nothing more to add. Tap Beaten');
+    assert.equal(await page.getByTestId('done').innerText(), 'Beaten');
     await page.waitForTimeout(3500);
     assert.deepEqual(await table(page), ['h6', 'h9']);
     await page.getByTestId('done').click();
@@ -511,6 +514,7 @@ export default {
     assert.ok(says.y >= seat.y + seat.height - 2 && says.x >= 0, JSON.stringify([seat, says]));
     assert.ok(Math.abs(says.x + says.width / 2 - seat.x - seat.width / 2) < 2, 'not under the player');
     assert.match(await page.getByTestId('seat-1').getAttribute('aria-label'), /берёт карты/);
+    assert.equal(await page.getByTestId('done').innerText(), 'Готово'); // nothing is beaten here
     await page.getByTestId('done').click();
     await until(() => page.getByTestId('says').count(), 0);
   },

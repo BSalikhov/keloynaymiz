@@ -154,7 +154,7 @@ export default {
     await anna.getByTestId('card-h9').click();
     await host.getByTestId('table-h9').waitFor();
     await until(() => anna.getByTestId('status').innerText(), 'Waiting for Bek');
-    await until(() => host.getByTestId('status').innerText(), 'Nothing more to add. Tap Done');
+    await until(() => host.getByTestId('status').innerText(), 'Nothing more to add. Tap Beaten');
     await host.getByTestId('done').click();
     // Bek has the ace left and Anna the king; she attacks and he must take.
     await until(async () => { await nudge(anna); return host.getByTestId('table-dK').count(); }, 1);

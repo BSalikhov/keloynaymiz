@@ -133,7 +133,8 @@ agreed on 2026-12-30, see `2026-12-30-online-friends-design.md`), accounts, ads,
   the game waits for. The same colors carry this player's own message. A defender who
   gives up says so in a bubble until the cards are gone.
 - Nobody is skipped: a round ends only when every attacker still in the game has
-  tapped Done, also with nothing that fits. Computers do so by themselves.
+  tapped Done, also with nothing that fits (once all is beaten the button then says
+  Beaten, «Бито»). Computers do so by themselves.
 - At most 6 attack cards per round, but 5 until something has been beaten and put
   aside, and never more than the defender held when the round began.
 - Beaten cards lie face down at the right of the table. The person's cards step
