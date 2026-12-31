@@ -27,7 +27,8 @@ Last updated: 2026-12-31
 
 ## Under way
 
-Nothing.
+- One connection for every game with friends: connect once, then play Durak, checkers and chess one after another. Agreed
+  with the owner on 2026-12-31, not built yet. Design: `docs/superpowers/specs/2026-12-31-one-connection-design.md`
 
 ## Next: the owner decides
 
@@ -65,6 +66,8 @@ Nothing.
 
 ## Known small problems
 
+- The app moved from `/keloynaymiz/` to `/zerikma/` on 2026-12-30. Copies added to a home screen from the old address never
+  update; they must be added again from the new one, and their results stay behind.
 - Screen readers do not say which checkers are kings.
 - An installed (store) version would ask for the microphone without needing it. Before building one, turn off
   recording and background playback in the `expo-audio` plugin in `app.config.ts`.
