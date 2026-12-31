@@ -24,15 +24,15 @@ test.each(levels)('%s always plays a legal move', (level) => {
   }
 });
 
-test.each(levels.slice(1))('%s takes a checkmate in one', (level) => {
+test.each(levels)('%s takes a checkmate in one', (level) => {
   const s = fen('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - -');
-  for (let i = 0; i < 5; i++) expect(text(chooseMove(s, level, seeded(i), fastClock()))).toBe('a1a8');
+  for (let i = 0; i < (level === 'hard' ? 5 : 40); i++) expect(text(chooseMove(s, level, seeded(i), fastClock()))).toBe('a1a8');
 });
 
-test.each(levels.slice(1))('%s does not leave its queen to be taken', (level) => {
+test.each(levels)('%s does not leave its queen to be taken', (level) => {
   // The knight on f6 attacks the queen.
   const s = fen('r1bqkb1r/pppp1ppp/5n2/4n3/4P1Q1/8/PPPP1PPP/RNB1KBNR w KQkq -');
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < (level === 'hard' ? 5 : 40); i++) {
     const after = applyMove(s, chooseMove(s, level, seeded(i), fastClock()));
     const queen = after.pieces.find((p) => p.kind === 'q' && p.side === 'w')!;
     expect(legalMoves(after).some((m) => m.to === queen.cell)).toBe(false);

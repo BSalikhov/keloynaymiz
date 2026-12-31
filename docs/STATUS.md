@@ -15,7 +15,7 @@ Last updated: 2026-12-31
 - Durak for 2-6, against computers or people on separate phones. Attackers throw in while the defender thinks, the
   starter goes first (the others wait for "Done"; no person is ever skipped), only the defender's neighbours attack (or everyone, a match setting), and passing on can be
   switched off. Colors show who attacks, waits and defends, and whoever takes says so in a bubble. Cards in 3D that turn over, lean and cast shadows,
-  with figures of their own on each jack, queen, king and ace
+  with classic mirrored figures on jacks, queens and kings
 - The same colors on Android as on the iPhone: Android browsers with a dark mode of their own no longer turn white cards
   and QR codes black (the page says it handles dark itself)
 - Playing again with friends: after a game everyone can ask for another, sees who is ready, and the next
@@ -63,7 +63,7 @@ Nothing.
 - One connection for all games: does it work on real phones, nearby and over the internet? Tried only in test browsers.
 - With friends: a friend who taps "Leave" leaves the group, not only the game. Is that what people expect?
 - Do checkers and chess with a friend work on real phones?
-- Chess: are the three levels right (easy is meant to be beatable by a beginner), and does "hard" answer within about a
+- Chess: are easy (now smarter) and medium (now sillier) right after the change, and does "hard" answer within about a
   second on real phones without the screen stopping? Tested only with a slowed-down computer.
 - Chess: is a clock wanted, or a way to offer a draw or take back a move? The first version has none.
 - Checkers: is the board now easy to reach, and are the squares at the edges easy to tap?

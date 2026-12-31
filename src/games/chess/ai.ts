@@ -10,9 +10,15 @@ const HARD_MS = 1000;
 /** The screen gets its turn after this long. */
 export const SLICE_MS = 10;
 const NODES_PER_LOOK = 200; // how often the clock is read
-const EASY_RANDOM = 0.25;
-const EASY_BLUR = 60; // it does not see a difference smaller than about half a pawn
-const MEDIUM_BLUR = 20;
+/**
+ * The weaker levels look `depth` moves past their own and judge with a blur, in hundredths of a pawn: they do not see
+ * smaller differences. Now and then they are careless: no look ahead but for
+ * captures, and a wider blur, which can cost a pawn or a piece but not a queen.
+ */
+const WEAKER = {
+  easy: { depth: 0, blur: 70, careless: 0.15, carelessBlur: 300 },
+  medium: { depth: 1, blur: 50, careless: 0.4, carelessBlur: 150 },
+};
 
 const INFINITE = 32_000;
 const WIN = 30_000;
@@ -213,7 +219,6 @@ export function* think(state: State, level: Level, rng: Rng, now: () => number =
   const any = (list: Move[]) => list[Math.floor(rng() * list.length)];
   const moves = legalMoves(state);
   if (moves.length === 1) return moves[0];
-  if (level === 'easy' && rng() < EASY_RANDOM) return any(moves);
   if (level !== 'easy') {
     const known = bookMoves(state);
     if (known.length) return any(known);
@@ -225,10 +230,13 @@ export function* think(state: State, level: Level, rng: Rng, now: () => number =
   const options = moves.map((move) => ({ move, m: packed(move), score: 0, draw: result(applyMove(state, move)) === 'draw' }));
 
   if (level !== 'hard') {
-    const blur = level === 'easy' ? EASY_BLUR : MEDIUM_BLUR;
+    const usual = WEAKER[level];
+    const careless = rng() < usual.careless;
+    const blur = careless ? usual.carelessBlur : usual.blur;
+    const depth = careless ? 0 : usual.depth;
     for (const o of options) {
       position.play(o.m);
-      o.score = o.draw ? 0 : -(yield* thinker.search(level === 'easy' ? 0 : 1, -INFINITE, INFINITE, 1));
+      o.score = o.draw ? 0 : -(yield* thinker.search(depth, -INFINITE, INFINITE, 1));
       position.back();
       if (Math.abs(o.score) < SURE) o.score += (rng() * 2 - 1) * blur;
     }
