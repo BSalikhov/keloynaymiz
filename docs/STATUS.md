@@ -57,7 +57,7 @@ Nothing.
 - Does the Uzbek read naturally?
 - Do sounds work on an iPhone? It could not be tested.
 - Do checkers and chess with a friend work on real phones?
-- Chess: are the three levels right (easy is meant to be beatable by a beginner), and does "hard" answer within about a
+- Chess: are easy (now smarter) and medium (now sillier) right after the change, and does "hard" answer within about a
   second on real phones without the screen stopping? Tested only with a slowed-down computer.
 - Chess: is a clock wanted, or a way to offer a draw or take back a move? The first version has none.
 - Checkers: is the board now easy to reach, and are the squares at the edges easy to tap?

@@ -126,8 +126,10 @@ Chosen by the owner on 2026-12-31, without details; everything marked **(call)**
 - Tapping a piece shows a dot on every square it can go to and a ring around what it can take.
   The last move is tinted, and the square of a king in check is red. **(call)**
 - At the end the reason stands beside the result (Checkmate, Stalemate, ...).
-- Easy plays a random move now and then and looks only at captures; medium looks two moves
-  ahead; hard thinks for about a second. Medium and hard know some openings, so games differ.
+- Easy looks only at captures and judges roughly, so it can lose a pawn or a piece but does not
+  give its queen away. Medium also sees the answer to its move, but in about two moves of five it
+  is careless and plays like easy. Hard thinks for about a second. (Easy was made smarter and
+  medium sillier on 2026-12-31, at the owner's wish.) Medium and hard know some openings, so games differ.
   The computer thinks in short stretches, so the screen never stops. **(call)**
 - The board is the one from checkers, with small letters and numbers at the edge. The pieces
   were drawn for this app, so no licence is needed. **(call)**

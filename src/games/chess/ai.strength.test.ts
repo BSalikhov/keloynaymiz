@@ -21,10 +21,10 @@ function match(better: Level, worse: Level, games: number) {
   return score;
 }
 
-test('medium clearly beats easy', () => {
+test('medium beats easy', () => {
   const { won, lost } = match('medium', 'easy', 8);
-  expect(won).toBeGreaterThanOrEqual(6);
-  expect(lost).toBe(0);
+  expect(won).toBeGreaterThanOrEqual(5);
+  expect(lost).toBeLessThanOrEqual(1);
 });
 
 test('hard beats medium', () => {
